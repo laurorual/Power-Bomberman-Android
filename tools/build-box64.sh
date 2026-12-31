@@ -7,9 +7,10 @@ tag=v0.4.4
 root=$(cd "$(dirname "$0")/.." && pwd)
 work=$root/.cache/box64; src=$work/src; log=$root/.cache/logs/box64.log
 mkdir -p "$work" "$root/.cache/logs" "$root/app/src/main/jniLibs/arm64-v8a"
-[ -d "$src/.git" ] || git clone -q --depth 1 -b "$tag" https://github.com/ptitSeb/box64 "$src"
+keep=${1-}
+[ -d "$src/.git" ] || { git clone -q --depth 1 -b "$tag" https://github.com/ptitSeb/box64 "$src"; keep=; }     # a new tree has no patches yet
 [ "$(git -C "$src" describe --tags)" = "$tag" ] || { echo "$src is not $tag" >&2; exit 1; }
-if [ "${1-}" != --keep ]; then
+if [ "$keep" != --keep ]; then
   git -C "$src" reset -q --hard && git -C "$src" clean -qfd
   for p in "$root"/patches/*.patch; do [ -e "$p" ] && git -C "$src" apply "$p"; done
 fi

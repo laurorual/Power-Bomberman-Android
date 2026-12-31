@@ -1,6 +1,6 @@
 # Status
 
-**All phases work on the test phone.** Version 0.1.0 is published (2026-12-31); 0.1.1 is ready.
+**All phases work on the test phone.** Version 0.1.1 is published (2026-12-31).
 Public repository: https://github.com/laurorual/Power-Bomberman-Android
 
 ## Works (tested over ADB, T2)
@@ -20,11 +20,11 @@ Public repository: https://github.com/laurorual/Power-Bomberman-Android
 
 - Whole first start with 0.1.1 in the test app (three restarts): no old picture in 40 screenshots of the menu; 0.1.0 had 4 in 14.
 
+- A real update by the user, from the public 0.1.0 to 0.1.1.
+
 ## To do
-1. Release 0.1.1 (`docs/releases/v0.1.1.md` is written): the user runs `tools/publish.sh release`. 0.1.0 flickers after its first start.
-2. With it, the first real update (T3 below), from the public 0.1.0 on the user's phone.
-3. The full 30 minutes in a row, on a phone that is cool and not charging: `tools/soak.sh 1800 NAME`.
-4. The picture moving up for a docked keyboard (the test phone has a floating one).
+1. The full 30 minutes in a row, on a phone that is cool and not charging: `tools/soak.sh 1800 NAME`.
+2. The picture moving up for a docked keyboard (the test phone has a floating one).
 
 ## Not tested, and it can't be here
 - Phones with 16 KB pages (our libraries are aligned for them; box64 loads the game's 4 KB segments by copying). Other GPUs (Adreno, PowerVR).
@@ -32,10 +32,8 @@ Public repository: https://github.com/laurorual/Power-Bomberman-Android
 ## Build
 `tools/all.sh [install]` builds what changed and the APK; one part: `build-box64.sh --keep`, `build-shim.sh`, `build-native.sh`, `build-openal.sh`, `apk.sh`.
 
-## T3 queue (by the user, on the phone, with the public app)
-After 0.1.1 is published:
-1. Open the app. It looks once a day, so when nothing shows: Update, Look for a new version. It shows 0.1.1.
-2. Update now: Android asks for permission once, then installs; game and progress are still there and the app says 0.1.1.
+## T3 queue (by the user)
+Empty.
 
 ## Decisions for the user
 - The key for public versions exists (`release.keystore`, `release.properties`, not in Git): a copy of both belongs in a safe place.
