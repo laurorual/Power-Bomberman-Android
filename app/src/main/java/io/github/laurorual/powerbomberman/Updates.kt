@@ -16,7 +16,7 @@ import java.net.URL
 
 /** New versions of this app from its releases on GitHub. Android itself takes only an APK with our signature; we look first, for a clear message. */
 object Updates {
-    const val REPO = "laurorual/pb-android"
+    const val REPO = "laurorual/Power-Bomberman-Android"
     class Release(val version: String, val notes: String, val apk: String, val size: Long)
 
     private fun open(url: String) = (URL(url).openConnection() as HttpURLConnection).apply {

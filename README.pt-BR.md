@@ -14,7 +14,7 @@ Este app roda a **versão Linux, 0.7.8c**, em celulares Android, com botões de 
 
 ## Instalação
 
-1. Baixe o arquivo `.apk` nas versões publicadas deste projeto e abra. O Android pede permissão para instalar apps de fora da loja.
+1. Baixe o arquivo `.apk` nas [versões publicadas](https://github.com/laurorual/Power-Bomberman-Android/releases) e abra. O Android pede permissão para instalar apps de fora da loja.
 2. Abra o app e toque em **Abrir a página oficial**. Baixe a versão **Linux**, `powerbomberman078c_linux.tar.gz` (551 MB). Não descompacte.
 3. De volta ao app, toque em **Escolher o arquivo** e selecione o download. Depois de instalar, o app oferece apagar esse arquivo.
 4. Toque em **Jogar**. A primeira abertura prepara as fases do jogo e leva alguns minutos, só dessa vez.

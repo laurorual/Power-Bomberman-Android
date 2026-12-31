@@ -1,6 +1,7 @@
 # Status
 
 **Phases 1 to 4 work on the test phone; phase 5 is prepared.** Version 0.1.0, nothing published.
+Public repository: https://github.com/laurorual/Power-Bomberman-Android (empty until the user has tested).
 
 ## Works (tested over ADB, T2)
 - First start (819 stages, under 3 minutes), second start about 7 s, battles, sound playing, save and quit with progress kept.
@@ -47,7 +48,6 @@ In the app:
 12. Save and quit in the menu, open again: settings and unlocked things are kept.
 
 ## Decisions for the user
-- Name of the public repository. Recommended: `laurorual/Power-Bomberman-Android` (`REPO` in `Updates.kt`; the app looks for updates there).
 - The key for public versions: `tools/publish.sh key` makes it, and it needs a copy in a safe place. The test phone has the
   other key: it changes over once, with a copy of the progress first.
 - Google's developer verification (PLAN.md).
