@@ -6,7 +6,7 @@
 #include <sys/socket.h>
 #include <unistd.h>
 
-enum { PB_BUFFERS = 3, PB_PADS = 4 };
+enum { PB_BUFFERS = 5, PB_PADS = 4 };
 enum {
     // game -> app
     MSG_BUFFERS = 1,    // a, b: size; then PB_BUFFERS AHardwareBuffer handles

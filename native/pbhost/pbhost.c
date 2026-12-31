@@ -2,6 +2,7 @@
 // libpbhost.so, in the game's process (arm64, called by pbshim through box64): the picture goes to the app in
 // AHardwareBuffers, the pads and keys come from it. The game's window is a framebuffer object of the size PB_W x PB_H.
 #define _GNU_SOURCE
+#include <dlfcn.h>
 #include <errno.h>
 #include "proto.h"
 #include <EGL/egl.h>
@@ -14,6 +15,8 @@
 #include <pthread.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <time.h>
+#include <unistd.h>
 
 #define API __attribute__((visibility("default")))
 #define LOG(...) (fprintf(stderr, "pbhost: " __VA_ARGS__), fputc('\n', stderr))
@@ -150,7 +153,45 @@ API int pbhost_bind(int on) {
 }
 API unsigned pbhost_fbo(void) { return screen; }
 
+// ---- the clock speed (Android 13 and later) ---------------------------------------------------
+// The scheduler sees threads that are done in time and lowers the clock until they only just are. It is told how long the
+// two busy threads work for each picture and how long they should.
+#define WORK_NS 9000000
+static int64_t cpu_time(int tid) {
+    struct timespec t = {0};
+    clock_gettime((clockid_t)(~(unsigned)tid << 3 | 6), &t);        // CPUCLOCK_PERTHREAD_MASK | CPUCLOCK_SCHED
+    return t.tv_sec * 1000000000ll + t.tv_nsec;
+}
+static void hint(void) {
+    static int state, tid[2];
+    static int64_t was[2];
+    static void *session;
+    static int (*report)(void *, int64_t);
+    if (state < 0) return;
+    if (!state) {
+        state = -1;
+        const char *want = getenv("PB_WORK_NS");
+        int64_t target = want ? atoll(want) : WORK_NS;
+        void *(*manager)(void), *(*create)(void *, const int32_t *, size_t, int64_t);
+        *(void **)&manager = dlsym(RTLD_DEFAULT, "APerformanceHint_getManager");
+        *(void **)&create = dlsym(RTLD_DEFAULT, "APerformanceHint_createSession");
+        *(void **)&report = dlsym(RTLD_DEFAULT, "APerformanceHint_reportActualWorkDuration");
+        void *m = manager && create && report && target > 0 ? manager() : NULL;
+        tid[0] = getpid(); tid[1] = gettid();
+        session = m ? create(m, tid, 2, target) : NULL;
+        LOG("performance hints: %s", session ? "yes" : "no");
+        if (!session) return;
+        for (int i = 0; i < 2; i++) was[i] = cpu_time(tid[i]);
+        state = 1;
+        return;
+    }
+    int64_t most = 1;
+    for (int i = 0; i < 2; i++) { int64_t t = cpu_time(tid[i]); if (t - was[i] > most) most = t - was[i]; was[i] = t; }
+    report(session, most);
+}
+
 API void pbhost_swap(void) {
+    hint();
     static int next;
     int i = next, fence;
     pthread_mutex_lock(&lock);

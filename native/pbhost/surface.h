@@ -21,3 +21,5 @@ void ASurfaceTransaction_setOnComplete(ASurfaceTransaction *, void *, void (*)(v
 void ASurfaceTransactionStats_getASurfaceControls(ASurfaceTransactionStats *, ASurfaceControl ***, size_t *);
 void ASurfaceTransactionStats_releaseASurfaceControls(ASurfaceControl **);
 int ASurfaceTransactionStats_getPreviousReleaseFenceFd(ASurfaceTransactionStats *, ASurfaceControl *);
+void ASurfaceTransaction_setDesiredPresentTime(ASurfaceTransaction *, int64_t);
+int64_t ASurfaceTransactionStats_getLatchTime(ASurfaceTransactionStats *);
