@@ -49,13 +49,9 @@ class PadInput(private val c: Context, private val used: () -> Unit, private val
     fun motion(e: MotionEvent): Boolean {
         val pad = slot[e.deviceId] ?: return false
         if (!e.isFromSource(InputDevice.SOURCE_JOYSTICK) || e.action != MotionEvent.ACTION_MOVE) return false
-        val hx = e.getAxisValue(MotionEvent.AXIS_HAT_X); val hy = e.getAxisValue(MotionEvent.AXIS_HAT_Y)
-        val sx = e.getAxisValue(MotionEvent.AXIS_X); val sy = e.getAxisValue(MotionEvent.AXIS_Y)
-        var x = if (abs(hx) > .5f) (if (hx > 0) 1 else -1) else 0
-        var y = if (abs(hy) > .5f) (if (hy > 0) 1 else -1) else 0
-        if (x == 0 && y == 0 && maxOf(abs(sx), abs(sy)) > .5f) { if (abs(sx) > abs(sy)) x = if (sx > 0) 1 else -1 else y = if (sy > 0) 1 else -1 }
-        if (x != 0 || y != 0) used()
-        if (keysDown[e.deviceId].isNullOrEmpty()) Pads.direction(pad, x, y)
+        // several movements can come as one: a short tap would be lost without the earlier ones
+        for (h in 0 until e.historySize) stick(e, pad) { e.getHistoricalAxisValue(it, h) }
+        stick(e, pad) { e.getAxisValue(it) }
         // triggers that are only axes; those that are buttons too come as keys
         val has = e.device?.hasKeys(KeyEvent.KEYCODE_BUTTON_L2, KeyEvent.KEYCODE_BUTTON_R2)
         for ((n, axes) in TRIGGERS.withIndex()) if (has?.get(n) != true) {
@@ -65,6 +61,16 @@ class PadInput(private val c: Context, private val used: () -> Unit, private val
             Pads.button(pad, key, v > .5f)
         }
         return true
+    }
+
+    private fun stick(e: MotionEvent, pad: Int, at: (Int) -> Float) {
+        val hx = at(MotionEvent.AXIS_HAT_X); val hy = at(MotionEvent.AXIS_HAT_Y)
+        val sx = at(MotionEvent.AXIS_X); val sy = at(MotionEvent.AXIS_Y)
+        var x = if (abs(hx) > .5f) (if (hx > 0) 1 else -1) else 0
+        var y = if (abs(hy) > .5f) (if (hy > 0) 1 else -1) else 0
+        if (x == 0 && y == 0 && maxOf(abs(sx), abs(sy)) > .5f) { if (abs(sx) > abs(sy)) x = if (sx > 0) 1 else -1 else y = if (sy > 0) 1 else -1 }
+        if (x != 0 || y != 0) used()
+        if (keysDown[e.deviceId].isNullOrEmpty()) Pads.direction(pad, x, y)
     }
 
     private fun direction(device: Int, pad: Int, code: Int, down: Boolean) {

@@ -17,12 +17,20 @@ class TextCatcher(c: Context) : View(c) {
     private val main = Handler(Looper.getMainLooper())
     private var at = 0L         // the game reads its keyboard once per step: one key every other step
 
-    init { isFocusable = true; isFocusableInTouchMode = true }
 
     fun open(on: Boolean) {
         val keyboard = context.getSystemService(InputMethodManager::class.java)
+        isFocusable = on; isFocusableInTouchMode = on     // else a stray key would open the keyboard
         if (on) { requestFocus(); keyboard.showSoftInput(this, 0) }
         else { keyboard.hideSoftInputFromWindow(windowToken, 0); clearFocus() }
+    }
+
+    fun confirm() = press(ENTER)
+    fun cancel() = press(ESCAPE)
+    /** Back closes the keyboard, and with it what the game was asking. */
+    override fun onKeyPreIme(code: Int, e: KeyEvent): Boolean {
+        if (code == KeyEvent.KEYCODE_BACK && e.action == KeyEvent.ACTION_UP) cancel()
+        return super.onKeyPreIme(code, e)
     }
 
     override fun onCheckIsTextEditor() = true
@@ -81,6 +89,7 @@ class TextCatcher(c: Context) : View(c) {
 
     private companion object {
         const val ENTER = 40
+        const val ESCAPE = 41
         const val BACKSPACE = 42
         const val PLAIN = "1234567890-=[]\\;'`,./"
         const val SHIFTED = "!@#$%^&*()_+{}|:\"~<>?"

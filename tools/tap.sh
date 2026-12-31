@@ -15,7 +15,8 @@ for m in re.finditer(r'<node [^>]*?text="([^"]*)"[^>]*?content-desc="([^"]*)"[^>
         a=list(map(int,m.groups()[2:])); print((a[0]+a[2])//2,(a[1]+a[3])//2); break
 P
 )
+  rm -f "$root/.cache/ui.xml"
   [ -n "$at" ] || { echo "nothing says \"$t\"" >&2; exit 1; }
-  adb shell input tap $at; sleep 1
+  adb shell input tap $at; sleep 1.5
 done
-[ -z "$shot" ] || "$root/tools/phone.sh" shot "$root/.cache/shots/$shot.png"
+[ -z "$shot" ] || adb shell dumpsys activity activities | grep -m1 topResumed | grep -q documentsui || "$root/tools/phone.sh" shot "$root/.cache/shots/$shot.png"

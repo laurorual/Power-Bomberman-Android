@@ -11,6 +11,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
+import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.SurfaceHolder
@@ -38,6 +39,7 @@ class GameActivity : Activity(), SurfaceHolder.Callback, Game.Screen {
     private lateinit var pads: PadInput
     private var menu: View? = null
     private var typing = false
+    private var chatting = false
     private var quitting = false
     private var seen = false                    // on the screen, and not only behind something of ours
     private val main = Handler(Looper.getMainLooper())
@@ -60,13 +62,16 @@ class GameActivity : Activity(), SurfaceHolder.Callback, Game.Screen {
             addView(picture); addView(text, 1, 1); addView(touch)
             addView(status, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = dp(14) })
         })
+        if (Build.VERSION.SDK_INT >= 30) window.decorView.setOnApplyWindowInsetsListener { v, i -> lift(i.getInsets(WindowInsets.Type.ime()).bottom); v.onApplyWindowInsets(i) }
+        // each movement at once, not collected until the next frame: less delay
+        if (Build.VERSION.SDK_INT >= 30) { touch.requestUnbufferedDispatch(InputDevice.SOURCE_CLASS_POINTER); window.decorView.requestUnbufferedDispatch(InputDevice.SOURCE_CLASS_JOYSTICK) }
         Game.screen = this
         watch.run()
     }
 
     override fun onDestroy() {
         main.removeCallbacksAndMessages(null)
-        if (Game.screen === this) Game.screen = null
+        if (Game.screen === this) { Game.screen = null; Pads.typing = null }
         super.onDestroy()
     }
     override fun onStart() { super.onStart(); seen = true; touch.layout = s.layout; touch.invalidate(); freeze() }
@@ -109,7 +114,7 @@ class GameActivity : Activity(), SurfaceHolder.Callback, Game.Screen {
     // ---- input ----
     override fun dispatchKeyEvent(e: KeyEvent): Boolean {
         if (menu != null) {
-            if (e.keyCode == KeyEvent.KEYCODE_BUTTON_B || e.keyCode == KeyEvent.KEYCODE_BUTTON_MODE) { if (e.action == KeyEvent.ACTION_UP) closeMenu(); return true }
+            if (e.keyCode == KeyEvent.KEYCODE_BUTTON_B || e.keyCode == KeyEvent.KEYCODE_BUTTON_MODE) { if (e.action == KeyEvent.ACTION_DOWN && e.repeatCount == 0) closeMenu(); return true }
             return super.dispatchKeyEvent(e)
         }
         if (typing && e.isPrintingKey || typing && (e.keyCode == KeyEvent.KEYCODE_ENTER || e.keyCode == KeyEvent.KEYCODE_DEL || e.keyCode == KeyEvent.KEYCODE_SPACE)) return text.key(e)
@@ -117,7 +122,18 @@ class GameActivity : Activity(), SurfaceHolder.Callback, Game.Screen {
     }
     override fun dispatchGenericMotionEvent(e: MotionEvent) = (menu == null && pads.motion(e)) || super.dispatchGenericMotionEvent(e)
 
-    override fun wantText(on: Boolean, chat: Boolean) { typing = on; text.open(on) }
+    override fun wantText(on: Boolean, chat: Boolean) {
+        typing = on; chatting = chat
+        Pads.typing = if (on) { k -> if (k == Key.A || k == Key.START) text.confirm() else if (k == Key.B) text.cancel() } else null
+        text.open(on)
+        lift(0)
+    }
+    /** The picture goes up as far as the keyboard hides what is being written: the middle of it, or the chat's line at the bottom. */
+    private fun lift(keyboard: Int) {
+        val h = picture.height
+        val need = if (chatting) keyboard else maxOf(0, h * 6 / 10 - (h - keyboard))
+        picture.translationY = if (typing && keyboard > 0) -need.toFloat() else 0f
+    }
 
     // ---- the menu ----
     @Deprecated("Deprecated in Java")

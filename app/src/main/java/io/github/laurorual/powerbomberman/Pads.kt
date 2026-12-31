@@ -9,7 +9,13 @@ object Pads {
     private val dir = Array(4) { intArrayOf(0, 0) }
     private val there = booleanArrayOf(true, false, false, false)
 
-    fun button(pad: Int, key: Key, down: Boolean) = button(pad, key.code, down)
+    /** While the game waits for text its buttons do nothing there: A and B go to this instead. */
+    var typing: ((Key) -> Unit)? = null
+
+    fun button(pad: Int, key: Key, down: Boolean) {
+        val t = typing
+        if (t != null && down) t(key) else button(pad, key.code, down)
+    }
     private fun button(pad: Int, code: Int, down: Boolean) {
         if (if (down) held[pad].add(code) else held[pad].remove(code)) Native.send(Native.PAD, pad, EV_KEY, code, if (down) 1 else 0)
     }

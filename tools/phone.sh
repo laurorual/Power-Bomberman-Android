@@ -31,7 +31,7 @@ run) shift
   adb shell dumpsys window | grep -q 'mDreamingLockscreen=true' && { echo "the phone is locked" >&2; exit 1; }
   list=$(IFS=,; echo "$*")
   adb shell am force-stop "$app"
-  adb shell am start -n "$app/.MainActivity" --esa env "'${list:-A=1}'" ;;
+  adb shell am start -f 0x10008000 -n "$app/.MainActivity" --esa env "'${list:-A=1}'" ;;
 stop) adb shell am force-stop "$app" ;;
 log) as tail -n "${2:-40}" files/log.txt ;;
 shot) adb exec-out screencap -p > "$2"        # a third of the size is enough to look at

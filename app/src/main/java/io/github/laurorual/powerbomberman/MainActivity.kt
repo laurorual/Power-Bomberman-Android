@@ -46,6 +46,8 @@ class MainActivity : Activity(), Job.Watcher {
 
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
+        // the icon, with the game still open behind it: go back to that
+        if (!isTaskRoot && intent.hasCategory(Intent.CATEGORY_LAUNCHER) && b == null) { finish(); return }
         s = Settings(this)
         body = Ui.column(this) { setPadding(dp(20), dp(16), dp(20), dp(28)) }
         scroll = ScrollView(this).apply {
@@ -72,7 +74,7 @@ class MainActivity : Activity(), Job.Watcher {
         body.layoutParams = (body.layoutParams as FrameLayout.LayoutParams).apply { width = minOf(dp(600), resources.displayMetrics.widthPixels) }
         show(page)
     }
-    override fun onResume() { super.onResume(); Job.watcher = this; if (page == Page.HOME || page == Page.CONTROLS) show(page) }
+    override fun onResume() { super.onResume(); if (isFinishing) return; Job.watcher = this; if (page == Page.HOME || page == Page.CONTROLS) show(page) }
     override fun onPause() { super.onPause(); if (Job.watcher === this) Job.watcher = null }
 
     @Deprecated("Deprecated in Java")
@@ -346,6 +348,8 @@ class MainActivity : Activity(), Job.Watcher {
             IMPORT -> Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
             else -> Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
         }
+        // where browsers put things, instead of the list of recent files
+        i.putExtra(DocumentsContract.EXTRA_INITIAL_URI, DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:Download"))
         try { @Suppress("DEPRECATION") startActivityForResult(i, what) } catch (_: ActivityNotFoundException) { tell(getString(R.string.cant_open)) }
     }
 

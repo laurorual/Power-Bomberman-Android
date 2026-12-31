@@ -17,14 +17,14 @@
         android:extractNativeLibs="true"
         android:allowBackup="false"
         android:hasFragileUserData="true">
-        <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask"
+        <activity android:name=".MainActivity" android:exported="true"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-        <activity android:name=".GameActivity" android:exported="false" android:launchMode="singleTask"
+        <activity android:name=".GameActivity" android:exported="false" android:launchMode="singleTop"
             android:screenOrientation="sensorLandscape" android:windowSoftInputMode="adjustNothing|stateHidden"
             android:theme="@style/Full"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|keyboard|keyboardHidden|navigation|uiMode|fontScale|locale|layoutDirection" />

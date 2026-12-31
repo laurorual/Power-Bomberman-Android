@@ -53,7 +53,7 @@ object Game : Native.Listener {
         if (running) return true
         if (!installed(c)) return false
         online = false; frozen = false; ended = false
-        Pads.forget()
+        Pads.forget(); Pads.typing = null
         val native = c.applicationInfo.nativeLibraryDir
         val libs = libs(c)
         val cache = File(c.filesDir, "box64").apply { mkdirs() }

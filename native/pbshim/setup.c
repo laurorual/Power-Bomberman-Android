@@ -87,17 +87,43 @@ static void player1(void) {
         static const int key[] = {-4, -1, -5, -2, 9, 0, 1, 3, 2, 4, 5};
         fprintf(f, "[PLAYER1]\r\ntype=\"2\"\r\ntype2=\"%d\"\r\nsensitivity=\"0.30\"\r\n", pad);
         for (int i = 0; i < 11; i++) fprintf(f, "key%d_0=\"%d\"\r\n", i, key[i]);
-#ifdef PB_ANDROID       // the app's other pads are the other players
-        for (int n = 1; n < 4; n++) {
-            fprintf(f, "[PLAYER%d]\r\ntype=\"2\"\r\ntype2=\"%d\"\r\nsensitivity=\"0.30\"\r\n", n + 1, n);
-            for (int i = 0; i < 11; i++) fprintf(f, "key%d_0=\"%d\"\r\n", i, key[i]);
-        }
-#endif
         fprintf(f, "[INPUT]\r\nnew_input=\"1\"\r\n");
     }
     free(s);
     if (!fclose(f) && !rename(tmp, ini)) LOG("player 1: gamepad %d (was %d)", pad, done ? was : -1);
 }
+
+#ifdef PB_ANDROID
+// The app's other pads are the other players. Only those that are there: with a section of its own a player counts as a
+// person in every local battle. Settings that the user made for something else than our pads stay.
+static void other_players(void) {
+    static const int key[] = {-4, -1, -5, -2, 9, 0, 1, 3, 2, 4, 5};
+    const char *e = getenv("PB_PADS");
+    int pads = e ? atoi(e) : 1, had = 0, drop = 0;
+    char *s = whole(ini), *next, tmp[310], ours[24];
+    snprintf(tmp, sizeof tmp, "%s.new", ini);
+    FILE *f = s ? fopen(tmp, "w") : NULL;
+    for (char *l = s; f && *l; l = next) {
+        next = strchr(l, '\n');
+        next = next ? next + 1 : l + strlen(l);
+        if (*l == '[') {
+            int n = !strncmp(l, "[PLAYER", 7) ? atoi(l + 7) : 0;
+            char *end = strstr(next, "\n["), *type = strstr(next, "type=\"2\""), *number;
+            snprintf(ours, sizeof ours, "type2=\"%d\"", n - 1);
+            number = strstr(next, ours);
+            drop = n >= 2 && n <= 4 && n > pads && type && number && (!end || (type < end && number < end));
+            if (n >= 2 && n <= 4 && !drop) had |= 1 << n;
+        }
+        if (!drop) fwrite(l, 1, (size_t)(next - l), f);
+    }
+    for (int n = 2; f && n <= pads && n <= 4; n++) if (!(had >> n & 1)) {
+        fprintf(f, "[PLAYER%d]\r\ntype=\"2\"\r\ntype2=\"%d\"\r\nsensitivity=\"0.30\"\r\n", n, n - 1);
+        for (int i = 0; i < 11; i++) fprintf(f, "key%d_0=\"%d\"\r\n", i, key[i]);
+    }
+    free(s);
+    if (f && !fclose(f)) rename(tmp, ini);
+}
+#endif
 
 // The runner needs a mapping of the pad: without one a stick at rest counts as half pushed. It is SDL's, as the firmware
 // gives it, without the checksum of the name that SDL puts in the id (its second four digits). The first of each id counts.
@@ -172,6 +198,9 @@ void setup(void) {
         if (f) { fputs(first, f); fclose(f); }
     }
     player1();
+#ifdef PB_ANDROID
+    other_players();
+#endif
     mapping_file();
     int n = count();
     const char *had = getenv("PBSHIM_HAD");         // a part that added nothing is the last one: no endless starts
