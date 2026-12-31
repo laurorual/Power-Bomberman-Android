@@ -21,8 +21,28 @@
 ## Build
 `tools/all.sh [install]` builds what changed and the APK; one part: `build-box64.sh --keep`, `build-shim.sh`, `build-native.sh`, `build-openal.sh`, `apk.sh`.
 
-## T3 queue
-Written at the end of the milestone.
+## T3 queue (by the user, on the phone; the app and the game are installed)
+In a battle (Play, A until the title, Start, Battle Mode, Quick Battle, a level):
+1. Sound by ear: music and effects without cracks or delay; the volume keys change it.
+2. Feel of the direction and of A while moving: no missed or stuck direction, bombs where they are meant.
+3. Four or more minutes in a row: does it stay smooth, how warm does the phone get?
+4. Back gesture: the menu opens and the battle stands still; Continue goes on.
+5. Lock the phone, unlock it, open the app again: the battle is where it was. The same with a call.
+
+In Controls, Touch buttons:
+6. Move and resize two buttons, Done, play: they are where they were put. Then "Left-handed" and "Simple".
+
+With a real Bluetooth pad:
+7. Pair it, play: it works without setting anything up and the touch buttons hide.
+8. Turn it off in a battle: the match pauses and the touch buttons are back.
+
+In the game's Online Battle:
+9. Change Nickname with the phone's keyboard; with an ordinary keyboard (not floating) the picture moves up and the name stays visible.
+10. A match with somebody else.
+
+In the app:
+11. Game files, "Change the files": choose the download again; a clear progress bar, and the progress is still there.
+12. Save and quit in the menu, open again: settings and unlocked things are kept.
 
 ## Decisions for the user
 - Name of the public repository. Recommended: `laurorual/Power-Bomberman-Android` (`REPO` in `Updates.kt`; the app looks for updates there).
