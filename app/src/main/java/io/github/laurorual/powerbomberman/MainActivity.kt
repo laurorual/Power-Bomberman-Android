@@ -29,7 +29,7 @@ import io.github.laurorual.powerbomberman.Ui.line
 import io.github.laurorual.powerbomberman.Ui.put
 import io.github.laurorual.powerbomberman.Ui.share
 
-/** The launcher: the three steps of the first start, then a stage whose blast is the Play button, and the rest below it. */
+/** The launcher: the three steps of the first start, then a stage with the Play button and the rest below it. */
 class MainActivity : Activity(), Job.Watcher {
     private enum class Page { HOME, CONTROLS, PAD, OPTIONS, FILES, UPDATE, HELP }
     private var page = Page.HOME
@@ -42,7 +42,6 @@ class MainActivity : Activity(), Job.Watcher {
     private var pad: InputDevice? = null
     private var release: Updates.Release? = null
     private var looked = false
-    private var fresh = true                    // the blast is only seen spreading when the app opens
 
     override fun attachBaseContext(c: Context) = super.attachBaseContext(Settings.localized(c))
 
@@ -191,7 +190,7 @@ class MainActivity : Activity(), Job.Watcher {
     // ---- the first start ----
     private fun LinearLayout.setup() {
         scoreboard(getString(R.string.tagline))
-        addView(Stage(context, false, "") {}, LinearLayout.LayoutParams(-1, dp(150)))
+        addView(stage(), LinearLayout.LayoutParams(-1, dp(150)))
         val steps = Ui.column(context) { setPadding(dp(16), dp(2), dp(16), dp(28)) }
         line(steps)
         if (Job.running) { steps.work(); return }
@@ -223,8 +222,7 @@ class MainActivity : Activity(), Job.Watcher {
     private fun LinearLayout.home() {
         val wide = wide()
         val new = Updates.known(context)
-        val stage = Stage(context, true, getString(if (Game.running) R.string.resume else R.string.play)) { play(null) }.apply { tag = "first"; if (fresh) explode() }
-        fresh = false
+        val play = Ui.button(context, getString(if (Game.running) R.string.resume else R.string.play), true) { play(null) }.apply { tag = "first"; textSize = 32f }
         val list = Ui.column(context) {
             setPadding(dp(12), dp(12), dp(12), dp(16))
             line(Ui.group(context) {
@@ -240,15 +238,18 @@ class MainActivity : Activity(), Job.Watcher {
         val what = getString(R.string.version, Updates.version(context))
         if (wide) {
             orientation = LinearLayout.HORIZONTAL
-            addView(Ui.column(context) { scoreboard(what); addView(stage.apply { minimumHeight = dp(200) }, LinearLayout.LayoutParams(-1, 0, 1f)) }, LinearLayout.LayoutParams(0, -1, 1f))
+            addView(Ui.column(context) { scoreboard(what); addView(stage(), LinearLayout.LayoutParams(-1, 0, 1f))
+                addView(play, LinearLayout.LayoutParams(-1, dp(68)).apply { setMargins(dp(12), dp(12), dp(12), dp(12)) }) }, LinearLayout.LayoutParams(0, -1, 1f))
             // the stage stays, only the list moves
             addView(ScrollView(context).apply { isFillViewport = true; isVerticalScrollBarEnabled = false; addView(list.apply { gravity = Gravity.CENTER_VERTICAL }) }, LinearLayout.LayoutParams(0, -1, 1f))
         } else {
             scoreboard(what)
-            addView(stage.apply { minimumHeight = dp(240) }, LinearLayout.LayoutParams(-1, 0, 1f))
+            addView(stage().apply { minimumHeight = dp(170) }, LinearLayout.LayoutParams(-1, 0, 1f))
+            addView(play, LinearLayout.LayoutParams(-1, dp(72)).apply { setMargins(dp(12), dp(14), dp(12), 0) })
             line(list)
         }
     }
+    private fun stage() = View(this).apply { background = Stage() }
     private fun padsLine(): String {
         val n = PadInput.pads()
         return if (n.isEmpty()) getString(R.string.controls_sub) else getString(R.string.controls_pad, n.joinToString { it.name })

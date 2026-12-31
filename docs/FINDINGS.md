@@ -58,7 +58,7 @@ writes `data.bin` during play, not only at the end, so little is lost when Andro
 
 ## Online with a VPN
 The runner's first socket crashes on an interface without an address (pb-r36s, `pbfix`). The same fix is in pbshim (`getifaddrs` in
-`x11.c`), so `pbfix.so` is not needed. Tested on the PC with a bare `tun0`; not yet on a phone with a VPN on.
+`x11.c`), so `pbfix.so` is not needed. Tested on the PC with a bare `tun0`, and by the user on the phone with a VPN on.
 
 ## Updates
 `tools/fake-release.sh` plays GitHub for a test build. Android's permission to install and its last question belong to the user.

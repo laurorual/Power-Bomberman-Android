@@ -13,14 +13,14 @@ Public repository: https://github.com/laurorual/Power-Bomberman-Android (empty u
 - Import of the official `.tar.gz` with clear errors for a wrong or incomplete file, check, progress copies.
 - `tools/publish.sh key | build` with a throw-away key.
 
-- The user's first T3 (12 items): all right. What came out of it is fixed: silence after a pause, a USB pad that goes or comes.
+- Both T3 rounds of the user: all right, with sound after a pause and with the screen off, the USB pad, the log, and online with a VPN on.
 - New launcher (portrait, landscape, English, gamepad only), daily look for updates, log to send or save, question after a crash.
 - Updates against a fake release: found, not asked again within a day, asked again after an error, a foreign signature refused,
   up to Android's own question.
 
 ## To do
-1. The T3 below, then the first release (`docs/releases/v0.1.0.md` is written).
-2. A real update: it needs a second release.
+1. The first release (`docs/releases/v0.1.0.md` is written): the user runs `tools/publish.sh`.
+2. A real update (T3 below): it needs a second release.
 3. The full 30 minutes in a row, on a phone that is cool and not charging: `tools/soak.sh 1800 NAME`.
 4. The picture moving up for a docked keyboard (the test phone has a floating one).
 
@@ -31,20 +31,8 @@ Public repository: https://github.com/laurorual/Power-Bomberman-Android (empty u
 `tools/all.sh [install]` builds what changed and the APK; one part: `build-box64.sh --keep`, `build-shim.sh`, `build-native.sh`, `build-openal.sh`, `apk.sh`.
 
 ## T3 queue (by the user, on the phone; the app and the game are installed)
-In a battle:
-1. Back gesture, wait 30 seconds, Continue: the sound comes back.
-2. Screen off for a minute or more, unlock, Continue: the sound comes back.
-3. Plug in the USB-C pad: the touch buttons hide at once. Unplug it: the menu opens and the touch buttons are back.
-
-In the phone's app list and the app:
-4. The icon is the game's; the new launcher, upright and lying down: what looks wrong or is hard to find?
-5. Help, Send the log: choose where to; the file arrives and opens as text.
-
-With a VPN on:
-6. Online Battle: the game connects and does not close.
-
 After the first two releases:
-7. Open the app: it shows the new version by itself. Update, Update now: Android asks for permission once, then installs; game and
+1. Open the app: it shows the new version by itself. Update, Update now: Android asks for permission once, then installs; game and
    progress are still there.
 
 ## Decisions for the user
