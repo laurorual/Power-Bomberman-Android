@@ -1,0 +1,72 @@
+// SPDX-License-Identifier: MIT
+package io.github.laurorual.powerbomberman
+
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageInfo
+import android.content.pm.PackageInstaller
+import android.content.pm.PackageManager
+import android.os.Build
+import org.json.JSONObject
+import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
+
+/** New versions of this app from its releases on GitHub. Android itself takes only an APK with our signature; we look first, for a clear message. */
+object Updates {
+    const val REPO = "laurorual/pb-android"
+    class Release(val version: String, val notes: String, val apk: String, val size: Long)
+
+    private fun open(url: String) = (URL(url).openConnection() as HttpURLConnection).apply {
+        connectTimeout = 15000; readTimeout = 30000
+        setRequestProperty("User-Agent", "pb-android")
+        if (responseCode != 200) { disconnect(); throw Problem(if (responseCode == 404) R.string.update_none else R.string.no_network) }
+    }
+
+    /** The newest release, or null when this is it. */
+    fun look(c: Context): Release? {
+        val o = try { JSONObject(open("https://api.github.com/repos/$REPO/releases/latest").inputStream.use { it.readBytes().decodeToString() }) }
+            catch (_: java.io.IOException) { throw Problem(R.string.no_network) }
+        val v = o.getString("tag_name").removePrefix("v")
+        if (number(v) <= number(version(c))) return null
+        val a = o.getJSONArray("assets")
+        val apk = (0 until a.length()).map { a.getJSONObject(it) }.firstOrNull { it.getString("name").endsWith(".apk") } ?: return null
+        return Release(v, o.optString("body").take(2000), apk.getString("browser_download_url"), apk.getLong("size"))
+    }
+    fun version(c: Context) = c.packageManager.getPackageInfo(c.packageName, 0).versionName!!
+    private fun number(v: String) = v.split('.').take(3).fold(0L) { n, p -> n * 1000 + (p.takeWhile { it.isDigit() }.toLongOrNull() ?: 0) }
+
+    fun install(c: Context, r: Release) {
+        val f = File(c.cacheDir, "update.apk")
+        try {
+            open(r.apk).inputStream.use { i -> f.outputStream().use { o ->
+                val b = ByteArray(1 shl 16); var n = 0L
+                while (true) { val k = i.read(b); if (k < 0) break; o.write(b, 0, k); n += k; Job.progress(n, r.size) }
+            } }
+        } catch (_: java.io.IOException) { f.delete(); throw Problem(R.string.no_network) }
+        try {
+            val new = c.packageManager.getPackageArchiveInfo(f.path, PackageManager.GET_SIGNING_CERTIFICATES)
+            val own = c.packageManager.getPackageInfo(c.packageName, PackageManager.GET_SIGNING_CERTIFICATES)
+            if (new == null || new.packageName != c.packageName || signers(new) != signers(own)) throw Problem(R.string.update_bad)
+            val pi = c.packageManager.packageInstaller
+            val id = pi.createSession(PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply { setAppPackageName(c.packageName) })
+            pi.openSession(id).use { s ->
+                s.openWrite("app", 0, f.length()).use { o -> f.inputStream().use { it.copyTo(o) }; s.fsync(o) }
+                val flags = PendingIntent.FLAG_UPDATE_CURRENT or if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0
+                s.commit(PendingIntent.getBroadcast(c, id, Intent(c, Result::class.java), flags).intentSender)
+            }
+        } finally { f.delete() }
+    }
+    private fun signers(p: PackageInfo) = p.signingInfo?.apkContentsSigners?.map { it.toCharsString() }?.toSet() ?: emptySet<String>()
+
+    /** Android's question to the user, when there is one. */
+    class Result : BroadcastReceiver() {
+        override fun onReceive(c: Context, i: Intent) {
+            if (i.getIntExtra(PackageInstaller.EXTRA_STATUS, 0) != PackageInstaller.STATUS_PENDING_USER_ACTION) return
+            @Suppress("DEPRECATION") val ask = i.getParcelableExtra<Intent>(Intent.EXTRA_INTENT) ?: return
+            c.startActivity(ask.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }
+    }
+}

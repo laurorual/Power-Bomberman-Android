@@ -87,6 +87,12 @@ static void player1(void) {
         static const int key[] = {-4, -1, -5, -2, 9, 0, 1, 3, 2, 4, 5};
         fprintf(f, "[PLAYER1]\r\ntype=\"2\"\r\ntype2=\"%d\"\r\nsensitivity=\"0.30\"\r\n", pad);
         for (int i = 0; i < 11; i++) fprintf(f, "key%d_0=\"%d\"\r\n", i, key[i]);
+#ifdef PB_ANDROID       // the app's other pads are the other players
+        for (int n = 1; n < 4; n++) {
+            fprintf(f, "[PLAYER%d]\r\ntype=\"2\"\r\ntype2=\"%d\"\r\nsensitivity=\"0.30\"\r\n", n + 1, n);
+            for (int i = 0; i < 11; i++) fprintf(f, "key%d_0=\"%d\"\r\n", i, key[i]);
+        }
+#endif
         fprintf(f, "[INPUT]\r\nnew_input=\"1\"\r\n");
     }
     free(s);
@@ -132,6 +138,9 @@ static int count(void) {
 }
 void setup_step(void) {
     static int steps_to;
+#ifdef PB_ANDROID
+    host_step();
+#endif
     if (!want || steps_to-- > 0) return;
     steps_to = 10;                          // the directory is read six times a second
     int n = count();

@@ -11,6 +11,9 @@ object Native {
     }
 
     const val WANT_TEXT = 3
+    const val NOTE = 4
+    const val NOTE_ONLINE = 1
+    const val NOTE_END = 2
     const val PAD = 33
     const val PLUG = 34
     const val KEY = 35

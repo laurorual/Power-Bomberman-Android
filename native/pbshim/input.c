@@ -139,7 +139,9 @@ EXPORT ssize_t read(int fd, void *buf, size_t n) {
             // Select + Start ends the game, as SIGTERM does: it saves, and box64 writes its cache. gptokeyb2 would use
             // SIGKILL, and does not find the process: box64 gives it the name of the game's program.
             p->quit = e->value ? p->quit | bit : p->quit & ~bit;
+#ifndef PB_ANDROID       // the app has a menu for that
             if (bit && p->quit == 3) kill(getpid(), SIGTERM);
+#endif
             if (osk_button(c, e->value)) { e->type = EV_SYN; e->code = SYN_REPORT; }
             continue;
         }

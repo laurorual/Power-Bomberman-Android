@@ -98,6 +98,9 @@ EXPORT Window XCreateWindow(Display *d UNUSED, Window p UNUSED, int x UNUSED, in
 void exit_with_cache(int status) {
     LOG("end at %llu ms", (unsigned long long)now_us() / 1000);
     pid_t p = status ? -1 : fork();
+#ifdef PB_ANDROID
+    if (p > 0) host_note(2, "");        // a good end, whatever the signal says
+#endif
     if (p > 0) kill(getpid(), SIGKILL);
     if (p == 0) {
         setsid();

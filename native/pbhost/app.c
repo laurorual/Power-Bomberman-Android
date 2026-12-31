@@ -17,6 +17,7 @@
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <sys/prctl.h>
 #include <sys/resource.h>
 #include <sys/wait.h>
 #include <time.h>
@@ -269,6 +270,7 @@ JNI(jint, start)(JNIEnv *env, jclass c, jobjectArray jargv, jobjectArray jenv, j
     if (!p) {
         // only async-signal-safe calls: other threads may have held locks
         sigset_t none;
+        prctl(PR_SET_PDEATHSIG, SIGKILL);       // a frozen game would outlive the app otherwise
         sigemptyset(&none);
         sigprocmask(SIG_SETMASK, &none, NULL);
         for (int i = 1; i < 32; i++) signal(i, SIG_DFL);

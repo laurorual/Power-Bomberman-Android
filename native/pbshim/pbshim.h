@@ -29,6 +29,7 @@ int host_pad(int fd);
 int host_ioctl(unsigned long what, void *to);
 void host_text(int want, int in_chat);
 void host_note(int what, const char *s);
+void host_step(void);
 #else
 #define video_fbo() 0u
 #endif

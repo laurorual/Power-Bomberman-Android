@@ -37,20 +37,22 @@ class TextCatcher(c: Context) : View(c) {
             override fun finishComposingText(): Boolean { composing = ""; return true }
             override fun deleteSurroundingText(before: Int, after: Int): Boolean { repeat(before) { press(BACKSPACE) }; return true }
             override fun performEditorAction(action: Int): Boolean { press(ENTER); return true }
-            override fun sendKeyEvent(e: KeyEvent): Boolean {
-                if (e.action == KeyEvent.ACTION_DOWN) when (e.keyCode) {
-                    KeyEvent.KEYCODE_DEL -> press(BACKSPACE)
-                    KeyEvent.KEYCODE_ENTER -> press(ENTER)
-                    else -> if (e.unicodeChar != 0) type(e.unicodeChar.toChar())
-                }
-                return true
-            }
+            override fun sendKeyEvent(e: KeyEvent) = key(e)
             private fun replace(new: String) {
                 val same = composing.commonPrefixWith(new).length
                 repeat(composing.length - same) { press(BACKSPACE) }
                 new.drop(same).forEach { type(it) }
             }
         }
+    }
+
+    fun key(e: KeyEvent): Boolean {
+        if (e.action == KeyEvent.ACTION_DOWN) when (e.keyCode) {
+            KeyEvent.KEYCODE_DEL -> press(BACKSPACE)
+            KeyEvent.KEYCODE_ENTER -> press(ENTER)
+            else -> if (e.unicodeChar != 0) type(e.unicodeChar.toChar())
+        }
+        return true
     }
 
     /** The game reads a US keyboard: letters lose their accents, what has no key is left out. */

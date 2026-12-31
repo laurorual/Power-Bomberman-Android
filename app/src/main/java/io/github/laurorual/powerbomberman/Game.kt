@@ -18,7 +18,18 @@ object Game : Native.Listener {
     var screen: Screen? = null
     @Volatile var running = false
         private set
+    /** The game has a connection to a server. */
+    @Volatile var online = false
+        private set
+    private var frozen = false
+    @Volatile private var ended = false
     private val main = Handler(Looper.getMainLooper())
+
+    fun freeze(on: Boolean) {
+        if (!running || on == frozen) return
+        frozen = on
+        Native.signal(if (on) 19 else 18)           // SIGSTOP, SIGCONT
+    }
 
     fun dir(c: Context) = File(c.filesDir, "game")
     fun home(c: Context) = File(c.filesDir, "home")
@@ -41,6 +52,8 @@ object Game : Native.Listener {
     fun start(c: Context, width: Int, height: Int, extra: Map<String, String> = emptyMap()): Boolean {
         if (running) return true
         if (!installed(c)) return false
+        online = false; frozen = false; ended = false
+        Pads.forget()
         val native = c.applicationInfo.nativeLibraryDir
         val libs = libs(c)
         val cache = File(c.filesDir, "box64").apply { mkdirs() }
@@ -57,6 +70,7 @@ object Game : Native.Listener {
             "BOX64_DYNACACHE_FOLDER" to cache.path,
             "BOX64_NORCFILES" to "1",
             "PB_HOST_FD" to "3",
+            "PB_PADS" to "${Pads.count()}",
             "PB_W" to "$width",
             "PB_H" to "$height",
             "PBSHIM_PACE" to "1",
@@ -70,10 +84,12 @@ object Game : Native.Listener {
 
     override fun onMessage(type: Int, a: Int, b: Int, text: String) {
         if (type == Native.WANT_TEXT) main.post { screen?.wantText(a != 0, b != 0) }
+        if (type == Native.NOTE && a == Native.NOTE_ONLINE) online = text == "1"
+        if (type == Native.NOTE && a == Native.NOTE_END) ended = true
     }
 
     override fun onExit(code: Int) {
         running = false
-        main.post { screen?.ended(code) }
+        main.post { screen?.ended(if (ended) 0 else code) }
     }
 }

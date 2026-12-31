@@ -9,6 +9,7 @@
 #include <stdarg.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/socket.h>
 #include <sys/stat.h>
 #include <sys/types.h>
 
@@ -70,6 +71,26 @@ EXPORT int access(const char *path, int mode) {
     if (!load() && h_pad_there(atoi(path + 16))) return 0;
     errno = ENOENT;
     return -1;
+}
+// ---- online or not: the app freezes the game behind its menu, but not while others are waiting for it ------------
+static int server = -1;
+EXPORT int connect(int fd, const struct sockaddr *to, socklen_t len) {
+    static int (*real)(int, const struct sockaddr *, socklen_t);
+    if (!real) *(void **)&real = dlsym(RTLD_NEXT, "connect");
+    int r = real(fd, to, len), e = errno, type = 0;
+    socklen_t n = sizeof type;
+    if ((to->sa_family == AF_INET || to->sa_family == AF_INET6) && !getsockopt(fd, SOL_SOCKET, SO_TYPE, &type, &n) && type == SOCK_STREAM) server = fd;
+    errno = e;
+    return r;
+}
+void host_step(void) {
+    static int steps, was;
+    if (steps++ % 30) return;
+    struct sockaddr_storage a;
+    socklen_t n = sizeof a;
+    int on = server >= 0 && !getpeername(server, (struct sockaddr *)&a, &n) && (a.ss_family == AF_INET || a.ss_family == AF_INET6);
+    if (on != was) host_note(1, on ? "1" : "0");
+    was = on;
 }
 // The pad behind a descriptor, or -1
 int host_pad(int fd) {

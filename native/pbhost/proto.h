@@ -20,6 +20,8 @@ enum {
     MSG_KEY,            // a: SDL scancode, b: down, c: SDL modifiers
     MSG_QUIT,
 };
+enum { NOTE_ONLINE = 1,     // s: "1" while the game has a connection to a server
+       NOTE_END };          // it has saved and ends
 struct msg { int32_t type, a, b, c, d; char s[108]; };
 
 static inline int msg_send(int sock, const struct msg *m, int fd) {
