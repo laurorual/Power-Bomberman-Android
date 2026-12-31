@@ -1,0 +1,5 @@
+<resources>
+    <string name="play">Jogar</string>
+    <string name="no_game">O jogo ainda não está instalado.</string>
+    <string name="game_crashed">O jogo parou de repente (%d).</string>
+</resources>

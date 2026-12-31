@@ -1,0 +1,4 @@
+# The Android SDK/NDK image that already exists on this PC, plus what box64 needs (CMake, Ninja) and an x86_64 GCC for pbshim.
+FROM localhost/r36s-installer-android
+RUN apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends cmake ninja-build python3 file patchelf \
+    && rm -rf /var/lib/apt/lists/*

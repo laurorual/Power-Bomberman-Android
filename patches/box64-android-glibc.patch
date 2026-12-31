@@ -1,0 +1,280 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 9eb7f3c..92c21e1 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -58,8 +58,8 @@ endif()
+ 
+ # Hack: limit the optimization level to -O1 for some platforms
+ if(TERMUX OR ANDROID)
+-    set(CMAKE_C_FLAGS_RELEASE "-O1")
+-    set(CMAKE_CXX_FLAGS_RELEASE "-O1")
++    set(CMAKE_C_FLAGS_RELEASE "-O2")
++    set(CMAKE_CXX_FLAGS_RELEASE "-O2")
+     set(CMAKE_C_FLAGS_RELWITHDEBINFO "-O1 -g")
+     set(CMAKE_CXX_FLAGS_RELWITHDEBINFO "-O1 -g")
+ endif()
+@@ -528,7 +528,11 @@ else()
+         "${BOX64_ROOT}/src/emu/x86syscall.c"
+     )
+ endif()
+-if(NOT ANDROID)
++if(ANDROID)
++    list(APPEND ELFLOADER_SRC
++        "${BOX64_ROOT}/src/libtools/glibc_compat.c"
++    )
++else()
+     list(APPEND ELFLOADER_SRC
+         "${BOX64_ROOT}/src/libtools/obstack.c"
+     )
+@@ -872,6 +876,7 @@ endif()
+ if(ANDROID)
+     list(APPEND WRAPPEDS
+         "${BOX64_ROOT}/src/wrapped/wrappedandroidshmem.c"
++        "${BOX64_ROOT}/src/wrapped/wrappedpbhost.c"
+     )
+ endif()
+ if(TERMUX)
+diff --git a/src/library_list.h b/src/library_list.h
+index 825c219..4a1d225 100644
+--- a/src/library_list.h
++++ b/src/library_list.h
+@@ -414,6 +414,7 @@ GO("liblapack.so.3", liblapack)
+ GO("liblapack.so", liblapack)
+ #ifdef ANDROID
+ GO("libandroid-shmem.so", androidshmem)
++GO("libpbhost.so", pbhost)
+ #endif
+ 
+ GO("libc.so.6", libc)
+diff --git a/src/libtools/glibc_compat.c b/src/libtools/glibc_compat.c
+new file mode 100644
+index 0000000..7418823
+--- /dev/null
++++ b/src/libtools/glibc_compat.c
+@@ -0,0 +1,143 @@
++// What a program made for glibc finds in glibc and Android's bionic does not have. box64 looks native functions up
++// with dlsym(NULL): exported here, they are there. Only the "C" locale exists.
++#ifdef ANDROID
++#define _GNU_SOURCE
++#include <ctype.h>
++#include <errno.h>
++#include <locale.h>
++#include <math.h>
++#include <resolv.h>
++#include <stdio.h>
++#include <stdint.h>
++#include <stdlib.h>
++#include <string.h>
++#include <time.h>
++#include <unistd.h>
++#include <wchar.h>
++#include <wctype.h>
++
++#define EXPORT __attribute__((visibility("default")))
++
++EXPORT int* __errno_location(void) { return __errno(); }
++EXPORT int __finitef(float f) { return isfinite(f); }
++EXPORT int _IO_putc(int c, FILE* f) { return putc(c, f); }
++EXPORT int _IO_getc(FILE* f) { return getc(f); }
++EXPORT void __assert_fail(const char* e, const char* file, unsigned line, const char* fn)
++{
++    fprintf(stderr, "%s:%u: %s: assertion \"%s\" failed\n", file, line, fn?fn:"?", e);
++    abort();
++}
++EXPORT unsigned long __fdelt_chk(unsigned long d) { if(d>=1024) abort(); return d/64; }
++EXPORT void* __rawmemchr(const void* s, int c) { return memchr(s, c, PTRDIFF_MAX); }
++EXPORT char* __strdup(const char* s) { return strdup(s); }
++EXPORT char* __strtok_r(char* s, const char* d, char** p) { return strtok_r(s, d, p); }
++EXPORT ssize_t __getdelim(char** l, size_t* n, int d, FILE* f) { return getdelim(l, n, d, f); }
++EXPORT char* __secure_getenv(const char* n) { return getenv(n); }
++EXPORT int __libc_enable_secure = 0;
++EXPORT char* __xpg_basename(char* p)    // the POSIX one, bionic's basename() does not write to p either
++{
++    if(!p || !*p) return (char*)".";
++    char* e = p+strlen(p);
++    while(e>p+1 && e[-1]=='/') *--e = 0;
++    char* s = strrchr(p, '/');
++    return (s && s[1])?s+1:p;
++}
++EXPORT int __xpg_strerror_r(int n, char* b, size_t l)
++{
++    snprintf(b, l, "%s", strerror(n));
++    return 0;
++}
++EXPORT int __res_init(void) { return res_init(); }
++EXPORT int __res_search(const char* n, int c, int t, unsigned char* a, int l) { return res_search(n, c, t, a, l); }
++EXPORT int __res_query(const char* n, int c, int t, unsigned char* a, int l) { return res_query(n, c, t, a, l); }
++EXPORT int strverscmp(const char* a, const char* b)
++{
++    for(; *a && *a==*b; ++a, ++b);
++    if(isdigit((unsigned char)*a) && isdigit((unsigned char)*b)) {
++        size_t la=strspn(a, "0123456789"), lb=strspn(b, "0123456789");
++        if(la!=lb) return la<lb?-1:1;
++    }
++    return (unsigned char)*a-(unsigned char)*b;
++}
++
++// no translations
++EXPORT char* gettext(const char* s) { return (char*)s; }
++EXPORT char* dgettext(const char* d, const char* s) { (void)d; return (char*)s; }
++EXPORT char* dcgettext(const char* d, const char* s, int c) { (void)d; (void)c; return (char*)s; }
++EXPORT char* bindtextdomain(const char* d, const char* dir) { (void)d; return (char*)dir; }
++EXPORT char* bind_textdomain_codeset(const char* d, const char* c) { (void)d; return (char*)c; }
++
++// ---- locale: libstdc++ reads the tables straight out of glibc's struct, so this one has its layout ----
++struct glibc_locale {
++    void*           locales[13];
++    const uint16_t* b;
++    const int32_t*  lower;
++    const int32_t*  upper;
++    const char*     names[13];
++};
++static uint16_t tab_b[384];             // -128..255
++static int32_t tab_lower[384], tab_upper[384];
++static const uint16_t* ptr_b = tab_b+128;
++static const int32_t* ptr_lower = tab_lower+128;
++static const int32_t* ptr_upper = tab_upper+128;
++static struct glibc_locale c_locale;
++static __thread void* thread_locale = (void*)-1;    // LC_GLOBAL_LOCALE
++
++__attribute__((constructor)) static void compat_init(void)
++{
++    for(int i=0; i<384; ++i) {
++        int c = i-128;
++        tab_lower[i] = tab_upper[i] = (c<0 && c!=-1)?c+256:c;
++        if(c<0 || c>127) continue;
++        tab_lower[i] = tolower(c);
++        tab_upper[i] = toupper(c);
++        tab_b[i] = (isupper(c)?0x100:0)|(islower(c)?0x200:0)|(isalpha(c)?0x400:0)|(isdigit(c)?0x800:0)
++            |(isxdigit(c)?0x1000:0)|(isspace(c)?0x2000:0)|(isprint(c)?0x4000:0)|(isgraph(c)?0x8000:0)
++            |((c==' ' || c=='\t')?1:0)|(iscntrl(c)?2:0)|(ispunct(c)?4:0)|(isalnum(c)?8:0);
++    }
++    for(int i=0; i<13; ++i) {
++        c_locale.locales[i] = &c_locale;
++        c_locale.names[i] = "C";
++    }
++    c_locale.b = ptr_b;
++    c_locale.lower = ptr_lower;
++    c_locale.upper = ptr_upper;
++}
++EXPORT const uint16_t** __ctype_b_loc(void) { return &ptr_b; }
++EXPORT const int32_t** __ctype_tolower_loc(void) { return &ptr_lower; }
++EXPORT const int32_t** __ctype_toupper_loc(void) { return &ptr_upper; }
++
++EXPORT void* __newlocale(int mask, const char* name, void* base)
++{
++    (void)mask; (void)base;
++    if(name && *name && strcmp(name, "C") && strcmp(name, "POSIX")) { errno = ENOENT; return NULL; }
++    return &c_locale;
++}
++EXPORT void* __duplocale(void* l) { (void)l; return &c_locale; }
++EXPORT void __freelocale(void* l) { (void)l; }
++EXPORT void* __uselocale(void* l)
++{
++    void* old = thread_locale;
++    if(l) thread_locale = l;
++    return old;
++}
++EXPORT char* __nl_langinfo_l(int item, void* l)
++{
++    (void)l;
++    if(item==14) return (char*)"ANSI_X3.4-1968";    // CODESET
++    if(item==0x10000) return (char*)".";            // RADIXCHAR
++    return (char*)"";
++}
++EXPORT int __strcoll_l(const char* a, const char* b, void* l) { (void)l; return strcmp(a, b); }
++EXPORT int __wcscoll_l(const wchar_t* a, const wchar_t* b, void* l) { (void)l; return wcscmp(a, b); }
++EXPORT size_t __strxfrm_l(char* d, const char* s, size_t n, void* l) { (void)l; return strxfrm(d, s, n); }
++EXPORT size_t __wcsxfrm_l(wchar_t* d, const wchar_t* s, size_t n, void* l) { (void)l; return wcsxfrm(d, s, n); }
++EXPORT double __strtod_l(const char* s, char** e, void* l) { (void)l; return strtod(s, e); }
++EXPORT float __strtof_l(const char* s, char** e, void* l) { (void)l; return strtof(s, e); }
++EXPORT size_t __strftime_l(char* d, size_t n, const char* f, const struct tm* t, void* l) { (void)l; return strftime(d, n, f, t); }
++EXPORT size_t __wcsftime_l(wchar_t* d, size_t n, const wchar_t* f, const struct tm* t, void* l) { (void)l; return wcsftime(d, n, f, t); }
++EXPORT wint_t __towlower_l(wint_t c, void* l) { (void)l; return towlower(c); }
++EXPORT wint_t __towupper_l(wint_t c, void* l) { (void)l; return towupper(c); }
++EXPORT wctype_t __wctype_l(const char* n, void* l) { (void)l; return wctype(n); }
++EXPORT int __iswctype_l(wint_t c, wctype_t t, void* l) { (void)l; return iswctype(c, t); }
++#endif
+diff --git a/src/wrapped/wrappedlib_init.h b/src/wrapped/wrappedlib_init.h
+index c861228..76c037e 100644
+--- a/src/wrapped/wrappedlib_init.h
++++ b/src/wrapped/wrappedlib_init.h
+@@ -175,6 +175,16 @@ int FUNC(_init)(library_t* lib, box64context_t* box64)
+     {
+ #ifndef STATICBUILD
+         lib->w.lib = dlopen(MAPNAME(Name), RTLD_LAZY | RTLD_GLOBAL);
++#ifdef ANDROID
++        if(!lib->w.lib) {
++            static const char* const unversioned[] = {"libm.so", "libz.so", "libEGL.so", "libopenal.so"};
++            for(size_t i=0; i<sizeof(unversioned)/sizeof(unversioned[0]) && !lib->w.lib; ++i)
++                if(!strncmp(MAPNAME(Name), unversioned[i], strlen(unversioned[i])))
++                    lib->w.lib = dlopen(unversioned[i], RTLD_LAZY | RTLD_GLOBAL);
++            if(!strncmp(MAPNAME(Name), "libresolv.so", 12) || !strncmp(MAPNAME(Name), "libutil.so", 10))
++                lib->w.lib = dlopen(NULL, RTLD_LAZY | RTLD_GLOBAL);
++        }
++#endif
+         if(!lib->w.lib) {
+ #ifdef ALTNAME
+             lib->w.lib = dlopen(ALTNAME, RTLD_LAZY | RTLD_GLOBAL);
+diff --git a/src/wrapped/wrappedlibc.c b/src/wrapped/wrappedlibc.c
+index c995a0c..5c9045e 100644
+--- a/src/wrapped/wrappedlibc.c
++++ b/src/wrapped/wrappedlibc.c
+@@ -4979,7 +4979,14 @@ EXPORT char* secure_getenv(const char* name)
+     else
+ #endif
+ 
+-#if defined(ANDROID)
++#if defined(ANDROID) && !defined(STATICBUILD)
++#define NEEDED_LIBS_DEF   4,\
++    "ld-linux-x86-64.so.2", \
++    "libpthread.so.0",      \
++    "libdl.so.2",           \
++    "librt.so.1"
++#define NEEDED_LIBS_234 NEEDED_LIBS_DEF
++#elif defined(ANDROID)
+ #ifdef STATICBUILD
+ #define NEEDED_LIBS_DEF   3,\
+     "libpthread.so",        \
+diff --git a/src/wrapped/wrappedpbhost.c b/src/wrapped/wrappedpbhost.c
+new file mode 100644
+index 0000000..cab5458
+--- /dev/null
++++ b/src/wrapped/wrappedpbhost.c
+@@ -0,0 +1,18 @@
++#include <stdio.h>
++#include <stdlib.h>
++#include <string.h>
++#define _GNU_SOURCE         /* See feature_test_macros(7) */
++#include <dlfcn.h>
++
++#include "wrappedlibs.h"
++
++#include "debug.h"
++#include "wrapper.h"
++#include "bridge.h"
++#include "librarian/library_private.h"
++#include "x64emu.h"
++
++const char* pbhostName = "libpbhost.so";
++#define LIBNAME pbhost
++
++#include "wrappedlib_init.h"
+diff --git a/src/wrapped/wrappedpbhost_private.h b/src/wrapped/wrappedpbhost_private.h
+new file mode 100644
+index 0000000..4dab032
+--- /dev/null
++++ b/src/wrapped/wrappedpbhost_private.h
+@@ -0,0 +1,12 @@
++#if !(defined(GO) && defined(GOM) && defined(GO2) && defined(DATA))
++#error Meh...
++#endif
++
++GO(pbhost_open, iFpp)
++GO(pbhost_bind, iFi)
++GO(pbhost_swap, vFv)
++GO(pbhost_fbo, uFv)
++GO(pbhost_event, iFp)
++GO(pbhost_pad, iFi)
++GO(pbhost_text, vFip)
++GO(pbhost_note, vFip)

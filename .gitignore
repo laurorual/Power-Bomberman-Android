@@ -1,0 +1,13 @@
+/.cache/
+/dist/
+/game/
+*.keystore
+*.apk
+local.properties
+.gradle/
+build/
+/app/src/main/jniLibs/
+/app/src/main/assets/libs.x64/
+__pycache__/
+/.android/
+/.kotlin/
