@@ -34,6 +34,109 @@ index 9eb7f3c..92c21e1 100644
      )
  endif()
  if(TERMUX)
+diff --git a/src/elfs/elfloader.c b/src/elfs/elfloader.c
+index 89c248e..d218610 100644
+--- a/src/elfs/elfloader.c
++++ b/src/elfs/elfloader.c
+@@ -1147,7 +1147,7 @@ int LoadNeededLibs(elfheader_t* h, lib_t *maplib, int local, int bindnow, int de
+             } else {
+                 printf_log(LOG_DEBUG, "Prepending path \"%s\" to BOX64_LD_LIBRARY_PATH\n", rpath);
+                 if(h == box64->elfs[0])
+-                    PrependList(&box64->box64_ld_lib, rpath, 1);
++                    AppendList(&box64->box64_ld_lib, rpath, 1);   // DT_RUNPATH comes after the user's path
+                 else {
+                     if(!rpathlist)
+                         rpathlist = box_calloc(1, sizeof(path_collection_t));
+diff --git a/src/emu/entrypoint.c b/src/emu/entrypoint.c
+index 2c7aea2..c8bbeff 100644
+--- a/src/emu/entrypoint.c
++++ b/src/emu/entrypoint.c
+@@ -29,7 +29,7 @@ void EXPORT my___libc_init(x64emu_t* emu, void* raw_args , void (*onexit)(void)
+     SetRBP(emu, Pop64(emu));    // restore RBP
+     emu->quit = 1; // finished!
+ }
+-#else
++#endif
+ EXPORT int32_t my___libc_start_main(x64emu_t* emu, int (*main) (int, char * *, char * *), int argc, char * * ubp_av, void (*init) (void), void (*fini) (void), void (*rtld_fini) (void), void (* stack_end))
+ {
+     (void)argc; (void)ubp_av; (void)fini; (void)rtld_fini; (void)stack_end;
+@@ -144,4 +144,3 @@ int32_t EXPORT my32___libc_start_main(x64emu_t* emu, int *(main) (int, char * *,
+ }
+ #endif
+ #endif
+-#endif
+diff --git a/src/include/signals.h b/src/include/signals.h
+index 930cc35..8446c0c 100644
+--- a/src/include/signals.h
++++ b/src/include/signals.h
+@@ -7,27 +7,15 @@
+ 
+ typedef void (*sighandler_t)(int);
+ 
+-#ifdef ANDROID
+ typedef struct x64_sigaction_s {
+-	int sa_flags;
+ 	union {
+ 	  sighandler_t _sa_handler;
+ 	  void (*_sa_sigaction)(int, siginfo_t *, void *);
+ 	} _u;
+-	sigset_t sa_mask;
+-	void (*sa_restorer)(void);
+-} x64_sigaction_t;
+-#else
+-typedef struct x64_sigaction_s {
+-	union {
+-	  sighandler_t _sa_handler;
+-	  void (*_sa_sigaction)(int, siginfo_t *, void *);
+-	} _u;
+-	sigset_t sa_mask;
++	union { sigset_t sa_mask; unsigned long _glibc_mask[16]; };    // glibc's sigset_t has 128 bytes, bionic's 8
+ 	uint32_t sa_flags;
+ 	void (*sa_restorer)(void);
+ } x64_sigaction_t;
+-#endif
+ 
+ typedef struct x64_sigaction_restorer_s {
+ 	union {
+diff --git a/src/librarian/library.c b/src/librarian/library.c
+index 32b2f4a..bfd7cc5 100644
+--- a/src/librarian/library.c
++++ b/src/librarian/library.c
+@@ -413,16 +413,7 @@ static void initEmulatedLib(const char* path, library_t *lib, box64context_t* co
+         if(loadEmulatedLib(libname, lib, context, verneeded))
+             return;
+     if(!strchr(path, '/')) {
+-        if(rpath) {
+-            for(int i=0; i<rpath->size; ++i)
+-            {
+-                strcpy(libname, rpath->paths[i]);
+-                strcat(libname, path);
+-                if(box64_is32bits?FileIsX86ELF(libname):FileIsX64ELF(libname))
+-                    if(loadEmulatedLib(libname, lib, context, verneeded))
+-                        return;
+-            }
+-        }
++        // the user's path first: it comes before DT_RUNPATH
+         for(int i=0; i<context->box64_ld_lib.size; ++i)
+         {
+             strcpy(libname, context->box64_ld_lib.paths[i]);
+@@ -438,6 +429,16 @@ static void initEmulatedLib(const char* path, library_t *lib, box64context_t* co
+                 if(loadEmulatedLib(libname, lib, context, verneeded))
+                     return;            
+         }
++        if(rpath) {
++            for(int i=0; i<rpath->size; ++i)
++            {
++                strcpy(libname, rpath->paths[i]);
++                strcat(libname, path);
++                if(box64_is32bits?FileIsX86ELF(libname):FileIsX64ELF(libname))
++                    if(loadEmulatedLib(libname, lib, context, verneeded))
++                        return;
++            }
++        }
+     }
+ }
+ 
 diff --git a/src/library_list.h b/src/library_list.h
 index 825c219..4a1d225 100644
 --- a/src/library_list.h
@@ -48,10 +151,10 @@ index 825c219..4a1d225 100644
  GO("libc.so.6", libc)
 diff --git a/src/libtools/glibc_compat.c b/src/libtools/glibc_compat.c
 new file mode 100644
-index 0000000..7418823
+index 0000000..d7cda49
 --- /dev/null
 +++ b/src/libtools/glibc_compat.c
-@@ -0,0 +1,143 @@
+@@ -0,0 +1,206 @@
 +// What a program made for glibc finds in glibc and Android's bionic does not have. box64 looks native functions up
 +// with dlsym(NULL): exported here, they are there. Only the "C" locale exists.
 +#ifdef ANDROID
@@ -59,7 +162,10 @@ index 0000000..7418823
 +#include <ctype.h>
 +#include <errno.h>
 +#include <locale.h>
++#include <malloc.h>
 +#include <math.h>
++#include <netdb.h>
++#include <poll.h>
 +#include <resolv.h>
 +#include <stdio.h>
 +#include <stdint.h>
@@ -83,6 +189,13 @@ index 0000000..7418823
 +}
 +EXPORT unsigned long __fdelt_chk(unsigned long d) { if(d>=1024) abort(); return d/64; }
 +EXPORT void* __rawmemchr(const void* s, int c) { return memchr(s, c, PTRDIFF_MAX); }
++EXPORT void* rawmemchr(const void* s, int c) { return memchr(s, c, PTRDIFF_MAX); }
++EXPORT char* __strndup(const char* s, size_t n) { return strndup(s, n); }
++EXPORT int __poll(struct pollfd* p, nfds_t n, int t) { return poll(p, n, t); }
++EXPORT int* __h_errno_location(void) { return __get_h_errno(); }
++EXPORT long gethostid(void) { return 0; }
++EXPORT int shm_open(const char* n, int f, mode_t m) { (void)n; (void)f; (void)m; errno = ENOSYS; return -1; }
++EXPORT int shm_unlink(const char* n) { (void)n; errno = ENOSYS; return -1; }
 +EXPORT char* __strdup(const char* s) { return strdup(s); }
 +EXPORT char* __strtok_r(char* s, const char* d, char** p) { return strtok_r(s, d, p); }
 +EXPORT ssize_t __getdelim(char** l, size_t* n, int d, FILE* f) { return getdelim(l, n, d, f); }
@@ -118,8 +231,59 @@ index 0000000..7418823
 +EXPORT char* gettext(const char* s) { return (char*)s; }
 +EXPORT char* dgettext(const char* d, const char* s) { (void)d; return (char*)s; }
 +EXPORT char* dcgettext(const char* d, const char* s, int c) { (void)d; (void)c; return (char*)s; }
++EXPORT char* __dcgettext(const char* d, const char* s, int c) { (void)d; (void)c; return (char*)s; }
 +EXPORT char* bindtextdomain(const char* d, const char* dir) { (void)d; return (char*)dir; }
 +EXPORT char* bind_textdomain_codeset(const char* d, const char* c) { (void)d; return (char*)c; }
++
++// ---- the same function with other numbers or another struct ----
++static int eai(int e)       // bionic's (positive) to glibc's
++{
++    switch(e) {
++        case 0: return 0;
++        case EAI_AGAIN: return -3;
++        case EAI_BADFLAGS: return -1;
++        case EAI_FAIL: return -4;
++        case EAI_FAMILY: return -6;
++        case EAI_MEMORY: return -10;
++        case EAI_NODATA: return -5;
++        case EAI_SERVICE: return -8;
++        case EAI_SOCKTYPE: return -7;
++        case EAI_SYSTEM: return -11;
++        case EAI_OVERFLOW: return -12;
++        default: return -2;     // EAI_NONAME
++    }
++}
++// glibc has ai_addr before ai_canonname, bionic the other way round
++static void swap_names(struct addrinfo* a)
++{
++    for(; a; a = a->ai_next) { void* t = a->ai_addr; a->ai_addr = (void*)a->ai_canonname; a->ai_canonname = t; }
++}
++EXPORT int glibc_getaddrinfo(const char* node, const char* service, const struct addrinfo* hints, struct addrinfo** res)
++{
++    struct addrinfo h;
++    if(hints) {
++        int f = hints->ai_flags;
++        h = (struct addrinfo){.ai_family = hints->ai_family, .ai_socktype = hints->ai_socktype, .ai_protocol = hints->ai_protocol};
++        h.ai_flags = (f&7)|((f&8)?AI_V4MAPPED:0)|((f&0x10)?AI_ALL:0)|((f&0x20)?AI_ADDRCONFIG:0)|((f&0x400)?AI_NUMERICSERV:0);
++    }
++    *res = NULL;
++    int r = getaddrinfo(node, service, hints?&h:NULL, res);
++    if(!r) swap_names(*res);
++    return eai(r);
++}
++EXPORT void glibc_freeaddrinfo(struct addrinfo* a) { if(!a) return; swap_names(a); freeaddrinfo(a); }
++EXPORT const char* glibc_gai_strerror(int e)
++{
++    static const int all[] = {EAI_AGAIN, EAI_BADFLAGS, EAI_FAIL, EAI_FAMILY, EAI_MEMORY, EAI_NODATA, EAI_SERVICE, EAI_SOCKTYPE, EAI_SYSTEM, EAI_OVERFLOW, EAI_NONAME};
++    for(size_t i=0; i<sizeof(all)/sizeof(all[0]); ++i) if(eai(all[i])==e) return gai_strerror(all[i]);
++    return "Unknown error";
++}
++EXPORT int glibc_getnameinfo(const struct sockaddr* a, socklen_t l, char* h, socklen_t hl, char* s, socklen_t sl, int f)
++{
++    int to = ((f&1)?NI_NUMERICHOST:0)|((f&2)?NI_NUMERICSERV:0)|((f&4)?NI_NOFQDN:0)|((f&8)?NI_NAMEREQD:0)|((f&16)?NI_DGRAM:0);
++    return eai(getnameinfo(a, l, h, hl, s, sl, to));
++}
++EXPORT char* glibc_strerror_r(int n, char* b, size_t l) { snprintf(b, l, "%s", strerror(n)); return b; }   // GNU's gives the text back
 +
 +// ---- locale: libstdc++ reads the tables straight out of glibc's struct, so this one has its layout ----
 +struct glibc_locale {
@@ -139,6 +303,8 @@ index 0000000..7418823
 +
 +__attribute__((constructor)) static void compat_init(void)
 +{
++    // x86 code takes a pointer with Android's tag in its top byte for a negative number
++    mallopt(M_BIONIC_SET_HEAP_TAGGING_LEVEL, M_HEAP_TAGGING_LEVEL_NONE);
 +    for(int i=0; i<384; ++i) {
 +        int c = i-128;
 +        tab_lower[i] = tab_upper[i] = (c<0 && c!=-1)?c+256:c;
@@ -217,10 +383,75 @@ index c861228..76c037e 100644
  #ifdef ALTNAME
              lib->w.lib = dlopen(ALTNAME, RTLD_LAZY | RTLD_GLOBAL);
 diff --git a/src/wrapped/wrappedlibc.c b/src/wrapped/wrappedlibc.c
-index c995a0c..5c9045e 100644
+index c995a0c..a3d8b1e 100644
 --- a/src/wrapped/wrappedlibc.c
 +++ b/src/wrapped/wrappedlibc.c
-@@ -4979,7 +4979,14 @@ EXPORT char* secure_getenv(const char* name)
+@@ -2668,6 +2668,32 @@ EXPORT int32_t my_glob64(x64emu_t *emu, void* pat, int32_t flags, void* errfnc,
+     return glob64(pat, flags, findgloberrFct(errfnc), pglob);
+ }
+ EXPORT int32_t my_glob(x64emu_t *emu, void* pat, int32_t flags, void* errfnc, void* pglob) __attribute__((alias("my_glob64")));
++#else
++EXPORT int32_t my_glob(x64emu_t *emu, void* pat, int32_t flags, void* errfnc, void* pglob)
++{
++    (void)emu;
++    // glibc: count, paths, offs, flags. The paths are a list of our own, freed by glibc_globfree
++    struct { size_t c; char** v; size_t offs; int flags; }* to = pglob;
++    size_t offs = (flags&0x08)?to->offs:0;
++    glob_t g = {0};
++    int f = ((flags&0x01)?GLOB_ERR:0)|((flags&0x02)?GLOB_MARK:0)|((flags&0x04)?GLOB_NOSORT:0)|((flags&0x10)?GLOB_NOCHECK:0)|((flags&0x40)?GLOB_NOESCAPE:0);
++    int r = glob(pat, f, findgloberrFct(errfnc), &g);
++    size_t old = (flags&0x20)?to->c:0;      // GLOB_APPEND
++    char** v = calloc(offs+old+g.gl_pathc+1, sizeof(char*));
++    for(size_t i=0; i<old; ++i) v[offs+i] = to->v[offs+i];
++    for(size_t i=0; i<(size_t)g.gl_pathc; ++i) v[offs+old+i] = strdup(g.gl_pathv[i]);
++    if(flags&0x20) free(to->v);
++    to->c = old+g.gl_pathc; to->v = v; to->offs = offs; to->flags = flags;
++    globfree(&g);
++    return (r==GLOB_NOSPACE)?1:(r==GLOB_ABORTED)?2:(r==GLOB_NOMATCH)?3:r;
++}
++EXPORT void glibc_globfree(void* pglob)
++{
++    struct { size_t c; char** v; size_t offs; int flags; }* g = pglob;
++    for(size_t i=0; g->v && i<g->c; ++i) free(g->v[g->offs+i]);
++    free(g->v);
++    g->v = NULL; g->c = 0;
++}
+ #endif
+ 
+ EXPORT int my_scandir64(x64emu_t *emu, void* dir, void* namelist, void* sel, void* comp)
+@@ -3782,6 +3808,13 @@ EXPORT int my_mprotect(x64emu_t* emu, void *addr, unsigned long len, int prot)
+ typedef struct mallinfo (*mallinfo_fnc)(void);
+ EXPORT void* my_mallinfo(x64emu_t* emu, void* p)
+ {
++#ifdef ANDROID
++    // ten int in glibc, ten size_t in bionic: written as it is, it would run over the caller's stack
++    struct mallinfo m = mallinfo();
++    const size_t* from = (const size_t*)&m;
++    for(int i=0; i<10; ++i) ((int*)p)[i] = (from[i]>0x7fffffff)?0x7fffffff:(int)from[i];
++    return p;
++#endif
+     static mallinfo_fnc f = NULL;
+     static int inited = 0;
+     if(!inited) {
+@@ -4852,6 +4885,17 @@ __attribute__((weak)) int dn_skipname(const unsigned char* ptr, const unsigned c
+ #define _SC_NPROCESSORS_CONF    83
+ #endif
+ EXPORT long my_sysconf(x64emu_t* emu, int what) {
++#ifdef ANDROID
++    // the numbers are glibc's
++    static const struct { int glibc, bionic; } sc[] = {{0, _SC_ARG_MAX}, {1, _SC_CHILD_MAX}, {2, _SC_CLK_TCK}, {3, _SC_NGROUPS_MAX},
++        {4, _SC_OPEN_MAX}, {30, _SC_PAGESIZE}, {60, _SC_IOV_MAX}, {69, _SC_GETGR_R_SIZE_MAX}, {70, _SC_GETPW_R_SIZE_MAX}, {71, _SC_LOGIN_NAME_MAX},
++        {75, _SC_THREAD_STACK_MIN}, {83, _SC_NPROCESSORS_CONF}, {84, _SC_NPROCESSORS_ONLN}, {85, _SC_PHYS_PAGES}, {86, _SC_AVPHYS_PAGES},
++        {149, _SC_MONOTONIC_CLOCK}, {180, _SC_HOST_NAME_MAX}};
++    int found = -1;
++    for(size_t i=0; i<sizeof(sc)/sizeof(sc[0]); ++i) if(sc[i].glibc==what) found = sc[i].bionic;
++    if(found<0) { printf_log(LOG_INFO, "Warning, sysconf(%d) unknown\n", what); errno = EINVAL; return -1; }
++    what = found;
++#endif
+     if(what==_SC_NPROCESSORS_ONLN) {
+         return box64_sysinfo.box64_ncpu;
+     }
+@@ -4979,7 +5023,14 @@ EXPORT char* secure_getenv(const char* name)
      else
  #endif
  
@@ -236,6 +467,81 @@ index c995a0c..5c9045e 100644
  #ifdef STATICBUILD
  #define NEEDED_LIBS_DEF   3,\
      "libpthread.so",        \
+diff --git a/src/wrapped/wrappedlibc_private.h b/src/wrapped/wrappedlibc_private.h
+index c147d76..912195c 100644
+--- a/src/wrapped/wrappedlibc_private.h
++++ b/src/wrapped/wrappedlibc_private.h
+@@ -462,7 +462,11 @@ GO(__freading, iFp)
+ GO(fread_unlocked, LFpLLS)
+ GO(__fread_unlocked_chk, LFpLLLp)
+ GO(free, vFp)
++#ifdef ANDROID
++GO2(freeaddrinfo, vFp, glibc_freeaddrinfo)
++#else
+ GO(freeaddrinfo, vFp)
++#endif
+ GOW(freeifaddrs, vFp)
+ GO(__freelocale, vFp)
+ GOW(freelocale, vFp)
+@@ -527,14 +531,22 @@ GOM(__fxstatat64, iFEiippi)
+ //GO(__gai_sigqueue, 
+ GO(gai_cancel, iFp)
+ GO(gai_error, iFp)
++#ifdef ANDROID
++GO2(gai_strerror, pFi, glibc_gai_strerror)
++#else
+ GO(gai_strerror, pFi)
++#endif
+ GO(gai_suspend, iFpip)
+ //GO(__gconv_get_alias_db, 
+ //GO(__gconv_get_cache, 
+ //GO(__gconv_get_modules_db, 
+ //GO(__gconv_transliterate, 
+ GO(gcvt, pFdip)
++#ifdef ANDROID
++GO2(getaddrinfo, iFpppp, glibc_getaddrinfo)
++#else
+ GO(getaddrinfo, iFpppp)
++#endif
+ //GOM(getaddrinfo_a, iFipip)
+ GO(getaliasbyname, pFp)
+ GO(getaliasbyname_r, iFpppLp)
+@@ -618,7 +630,11 @@ GOW(getmntent_r, pFSppi)
+ //GO(getmsg, 
+ GO(get_myaddress, iFp)
+ #endif
++#ifdef ANDROID
++GO2(getnameinfo, iFpupupui, glibc_getnameinfo)
++#else
+ GO(getnameinfo, iFpupupui)
++#endif
+ GO(getnetbyaddr, pFui)
+ GO(getnetbyaddr_r, iFuippLpp)
+ GO(getnetbyname, pFp)
+@@ -753,7 +769,11 @@ GO(__getwd_chk, pFpL)
+ GO(getxattr, lFpppL)
+ GOM(glob, iFEpipp)
+ GOM(glob64, iFEpipp)
++#ifdef ANDROID
++GO2(globfree, vFp, glibc_globfree)
++#else
+ GO(globfree, vFp)
++#endif
+ GOW(globfree64, vFp)
+ GOW(glob_pattern_p, iFpi)
+ GO(gmtime, pFp)
+@@ -1987,7 +2007,11 @@ GOW(strerrorname_np, pFi)
+ GOW(strerrordesc_np, pFi)
+ GO(strerror_l, pFip)
+ GO(__strerror_r, pFipL)
++#ifdef ANDROID
++GO2(strerror_r, pFipL, glibc_strerror_r)
++#else
+ GO(strerror_r, pFipL)
++#endif
+ #ifdef STATICBUILD
+ //GO(strfmon, lFpLpV)
+ //GO(__strfmon_l, 
 diff --git a/src/wrapped/wrappedpbhost.c b/src/wrapped/wrappedpbhost.c
 new file mode 100644
 index 0000000..cab5458

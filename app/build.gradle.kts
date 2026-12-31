@@ -13,6 +13,10 @@ android {
         versionCode = v.split(".").fold(0) { n, p -> n * 1000 + p.toInt() }
         ndk { abiFilters += "arm64-v8a" }
     }
+    // debug.keystore stays in the project folder (not in Git): another key means uninstalling, with the game and the progress
+    signingConfigs {
+        getByName("debug") { storeFile = rootProject.file("debug.keystore"); storePassword = "android"; keyAlias = "androiddebugkey"; keyPassword = "android" }
+    }
     buildTypes {
         release { isMinifyEnabled = false }
     }

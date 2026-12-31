@@ -14,8 +14,18 @@ probe) adb shell 'for p in ro.product.manufacturer ro.product.model ro.build.ver
   echo "page=$(getconf PAGE_SIZE) cores=$(nproc)"; grep MemTotal /proc/meminfo; wm size; df -h /data | tail -1; dumpsys SurfaceFlinger | grep -m1 GLES; dumpsys display | grep -om1 "renderFrameRate [0-9.]*"' ;;
 install) adb install -r "$root/dist/pb-android-debug.apk" ;;
 game) as mkdir -p files/game
-  tar -C "$game" --exclude='pbfix*' --exclude=run-pb.sh -cf - . | adb exec-in run-as "$app" tar -xf - -C files/game
-  as sh -c "'chmod 700 files/game/pb; du -sh files/game; ls -l files/game/pb'" ;;
+  # adb can drop the end of a stream and still say it went well: so the sizes and hashes are compared, and what differs is sent again
+  list=$(mktemp); trap 'rm -f "$list"' EXIT
+  sums() { (cd "$game" && find . -type f ! -name 'pbfix*' ! -name run-pb.sh -print0 | sort -z | xargs -0 md5sum); }
+  theirs() { adb shell "run-as $app sh -c 'cd files/game && find . -type f -print0 | xargs -0 md5sum'" | tr -d '\r'; }
+  for _ in 1 2 3; do
+    comm -23 <(sums | sort) <(theirs | sort) | cut -c35- > "$list"
+    [ -s "$list" ] || break
+    echo "sending $(wc -l < "$list") files"
+    { tar -C "$game" -T "$list" -cf - ; head -c 4M /dev/zero; } | adb exec-in run-as "$app" tar -xf - -C files/game || true
+  done
+  [ ! -s "$list" ] || { echo "files still differ:" >&2; head "$list" >&2; exit 1; }
+  as sh -c "'chmod 700 files/game/pb; ls -l files/game/pb'" ;;
 run) shift
   adb shell dumpsys power | grep -q 'mWakefulness=Awake' || { echo "the screen is off" >&2; exit 1; }
   adb shell dumpsys window | grep -q 'mDreamingLockscreen=true' && { echo "the phone is locked" >&2; exit 1; }

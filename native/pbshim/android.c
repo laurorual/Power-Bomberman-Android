@@ -18,6 +18,7 @@ static int (*h_open)(int *, int *), (*h_bind)(int), (*h_event)(void *), (*h_pad)
 static unsigned (*h_fbo)(void);
 static void (*h_swap)(void), (*h_text)(int, const char *), (*h_note)(int, const char *);
 
+static void crash_init(void);
 static int load(void) {
     static int rc = 1;
     if (rc <= 0) return rc;
@@ -28,7 +29,7 @@ static int load(void) {
     return rc = h_open(&pb_w, &pb_h);
 }
 int video_open(void) { return load(); }
-int video_bind(int on) { return load() ? 0 : h_bind(on); }
+int video_bind(int on) { crash_init(); return load() ? 0 : h_bind(on); }
 unsigned video_fbo(void) { return h_fbo ? h_fbo() : 0; }
 void video_swap(void) { h_swap(); }
 void video_interval(int n) { DBG("swap interval %d", n); }
@@ -89,4 +90,37 @@ int host_ioctl(unsigned long what, void *to) {
     if (size > sizeof set) { memset(to, 0, size); size = sizeof set; }
     memcpy(to, set, size);
     return (int)size;
+}
+
+// ---- a crash in the log ------------------------------------------------------------------------
+// The registers, and what on the stack looks like a return address of the game (0x410000 to 0x26a9000).
+// The game keeps its temporary files in /tmp, which Android does not have.
+char *mkdtemp(char *path) {
+    static char *(*real)(char *);
+    if (!real) *(void **)&real = dlsym(RTLD_NEXT, "mkdtemp");
+    const char *dir = getenv("TMPDIR");
+    static char own[512];
+    if (!dir || strncmp(path, "/tmp/", 5) || (size_t)snprintf(own, sizeof own, "%s/%s", dir, path + 5) >= sizeof own) return real(path);
+    return real(own);
+}
+
+#include <signal.h>
+#include <ucontext.h>
+#include <unistd.h>
+static void crash(int sig, siginfo_t *si, void *c) {
+    static int again;
+    const greg_t *r = ((ucontext_t *)c)->uc_mcontext.gregs;
+    if (again++) _exit(128 + sig);
+    LOG("crash: signal %d at %llx, address %p, step %ld", sig, r[REG_RIP], si->si_addr, steps);
+    LOG("rax %llx rbx %llx rcx %llx rdx %llx rsi %llx rdi %llx rbp %llx rsp %llx", r[REG_RAX], r[REG_RBX], r[REG_RCX], r[REG_RDX], r[REG_RSI], r[REG_RDI], r[REG_RBP], r[REG_RSP]);
+    LOG("r8 %llx r9 %llx r10 %llx r11 %llx r12 %llx r13 %llx r14 %llx r15 %llx", r[REG_R8], r[REG_R9], r[REG_R10], r[REG_R11], r[REG_R12], r[REG_R13], r[REG_R14], r[REG_R15]);
+    const unsigned long *s = (void *)r[REG_RSP];
+    for (int i = 0, n = 0; i < 4000 && n < 24; i++) if (s[i] > 0x410000 && s[i] < 0x26a9000) { LOG("  +%x %lx", i * 8, s[i]); n++; }
+    _exit(128 + sig);
+}
+static void crash_init(void) {          // once a window is there: the runner sets its own at its start
+    struct sigaction a = {.sa_sigaction = crash, .sa_flags = SA_SIGINFO | SA_NODEFER};
+    sigaction(SIGSEGV, &a, NULL);
+    sigaction(SIGBUS, &a, NULL);
+    sigaction(SIGILL, &a, NULL);
 }

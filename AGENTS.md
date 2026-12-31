@@ -47,6 +47,7 @@ the ADB shell has other permissions. Look at a screenshot of every measured wind
   nothing outside the app's own folders except files the agent put there itself and removes again.
 - Before starting the app or sending taps, check that the screen is on and nobody is using the phone; never unlock it.
 - Never uninstall the app or clear its data without need: it holds the 661 MB of the game and the user's progress.
+- `debug.keystore` (project folder, not in Git) signs every test APK: never delete it, or the app has to be uninstalled.
 - Its serial number, address and account names never go into the repository.
 
 ## Disk space

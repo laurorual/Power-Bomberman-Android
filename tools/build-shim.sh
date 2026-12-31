@@ -11,5 +11,7 @@ podman run --rm --network none --security-opt label=disable -v "$root:/r" -w /r/
   for l in libX11.so.6 libXext.so.6 libXfixes.so.3 libXrandr.so.2 libXxf86vm.so.1 libGL.so.1 libGLU.so.1; do
     gcc -O2 -fPIC -shared -Wl,-soname,$l -o $out/$l stub.c
   done
+  gcc -DPULSE -O2 -Wall -Wextra -Werror -fPIC -shared -Wl,-soname,libpulse.so.0 -o $out/libpulse.so.0 nolibs.c
+  gcc -O2 -Wall -Wextra -Werror -fPIC -shared -Wl,-soname,libcurl-gnutls.so.4 -o $out/libcurl-gnutls.so.4 nolibs.c
   cp -L /usr/lib/x86_64-linux-gnu/libstdc++.so.6 /lib/x86_64-linux-gnu/libgcc_s.so.1 $out/
   strip $out/*.so*; chmod 644 $out/*; du -sh $out'

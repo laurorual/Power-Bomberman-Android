@@ -16,13 +16,15 @@ import kotlin.math.min
 
 class GameActivity : Activity(), SurfaceHolder.Callback, Game.Screen {
     private lateinit var picture: SurfaceView
+    private lateinit var text: TextCatcher
 
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         window.attributes = window.attributes.apply { layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES }
         picture = SurfaceView(this).apply { holder.addCallback(this@GameActivity) }
-        setContentView(FrameLayout(this).apply { addView(picture); addView(TouchView(context)) })
+        text = TextCatcher(this)
+        setContentView(FrameLayout(this).apply { addView(picture); addView(text, 1, 1); addView(TouchView(context)) })
         Game.screen = this
     }
 
@@ -52,7 +54,7 @@ class GameActivity : Activity(), SurfaceHolder.Callback, Game.Screen {
         if (!Game.start(this, max(w, ht) * lines / min(w, ht) and 1.inv(), lines, extra)) { Toast.makeText(this, R.string.no_game, Toast.LENGTH_LONG).show(); finish() }
     }
 
-    override fun wantText(on: Boolean, chat: Boolean) {}
+    override fun wantText(on: Boolean, chat: Boolean) = text.open(on)
     override fun ended(code: Int) {
         if (code != 0) Toast.makeText(this, getString(R.string.game_crashed, code), Toast.LENGTH_LONG).show()
         finish()

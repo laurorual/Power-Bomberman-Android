@@ -51,7 +51,8 @@ object Game : Native.Listener {
             "LD_LIBRARY_PATH" to native,
             "BOX64_LD_LIBRARY_PATH" to "$libs:${dir(c)}/lib",
             "BOX64_LD_PRELOAD" to "$libs/pbshim.so",
-            "BOX64_EMULATED_LIBS" to "libX11.so.6:libXext.so.6:libXfixes.so.3:libXrandr.so.2:libXxf86vm.so.1:libGL.so.1:libGLU.so.1",
+            "BOX64_EMULATED_LIBS" to "libX11.so.6:libXext.so.6:libXfixes.so.3:libXrandr.so.2:libXxf86vm.so.1:libGL.so.1:libGLU.so.1:" +
+                "libpulse.so.0:libcurl-gnutls.so.4",
             "BOX64_DYNACACHE" to "1",
             "BOX64_DYNACACHE_FOLDER" to cache.path,
             "BOX64_NORCFILES" to "1",
