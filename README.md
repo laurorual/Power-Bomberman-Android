@@ -7,6 +7,11 @@ This app runs its **Linux version, 0.7.8c**, on Android phones, with touch butto
 
 **The game is not included.** It is free, but it belongs to its authors: you download it from their page. This project is not made or supported by them.
 
+<p align="center">
+  <img src="docs/images/launcher-en.png" height="290" alt="The app: Play, Controls, Options, Game files, Update, Help">
+  <img src="docs/images/battle.png" height="290" alt="A battle with the touch buttons">
+</p>
+
 ## What you need
 
 - A phone or tablet with **Android 10 or later** and a 64-bit ARM processor.

@@ -1,7 +1,7 @@
 # Status
 
-**Phases 1 to 4 work on the test phone; phase 5 is prepared.** Version 0.1.0, nothing published.
-Public repository: https://github.com/laurorual/Power-Bomberman-Android (empty until the user says OK).
+**All phases work on the test phone.** Version 0.1.0 is published (2026-12-31).
+Public repository: https://github.com/laurorual/Power-Bomberman-Android
 
 ## Works (tested over ADB, T2)
 - First start (819 stages, under 3 minutes), second start about 7 s, battles, sound playing, save and quit with progress kept.
@@ -19,7 +19,7 @@ Public repository: https://github.com/laurorual/Power-Bomberman-Android (empty u
   up to Android's own question.
 
 ## To do
-1. The first release (`docs/releases/v0.1.0.md` is written): the user runs `tools/publish.sh`.
+1. The user's phone still has the test build: over to the public one once (progress copy, reinstall).
 2. A real update (T3 below): it needs a second release.
 3. The full 30 minutes in a row, on a phone that is cool and not charging: `tools/soak.sh 1800 NAME`.
 4. The picture moving up for a docked keyboard (the test phone has a floating one).
@@ -36,6 +36,5 @@ After the first two releases:
    progress are still there.
 
 ## Decisions for the user
-- The key for public versions: `tools/publish.sh key` makes it, and it needs a copy in a safe place. The test phone has the
-  other key: it changes over once, with a copy of the progress first.
+- The key for public versions exists (`release.keystore`, `release.properties`, not in Git): a copy of both belongs in a safe place.
 - Google's developer verification (PLAN.md).

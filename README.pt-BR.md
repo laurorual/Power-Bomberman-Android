@@ -7,6 +7,11 @@ Este app roda a **versão Linux, 0.7.8c**, em celulares Android, com botões de 
 
 **O jogo não vem junto.** Ele é gratuito, mas pertence aos seus autores: você baixa na página deles. Este projeto não é feito nem apoiado por eles.
 
+<p align="center">
+  <img src="docs/images/launcher-pt.png" height="290" alt="O app: Jogar, Controles, Opções, Arquivos do jogo, Atualizar, Ajuda">
+  <img src="docs/images/battle.png" height="290" alt="Uma batalha com os botões de toque">
+</p>
+
 ## O que você precisa
 
 - Um celular ou tablet com **Android 10 ou mais novo** e processador ARM de 64 bits.
