@@ -6,12 +6,14 @@
 - First start (819 stages, under 3 minutes), second start about 7 s, battles, sound playing, save and quit with progress kept.
 - 60 fps with an even pace in usual battles. With 12 players on wide stages: 58 fps on a cool phone, 40 to 50 once it is hot
   (48 °C, charging), over 7 minutes in a row without a failure since the collector stays on the main thread (FINDINGS).
+- 16 minutes 40 seconds with a random pad (4-player battles and menus): 59.3 fps on average, slow only while loading, no failure, memory
+  not growing. Stopped by the test's own limit, 49 °C at the battery; the phone was charging and at 47.6 °C before it began.
 - Touch pad, editor, up to 4 pads (simulated ones), keyboard for names, menu, pause out of sight, online connection (no match played).
 - Import of the official `.tar.gz` with clear errors for a wrong or incomplete file, check, progress copies.
 - `tools/publish.sh key | build` with a throw-away key.
 
 ## To do
-1. A long run (30 minutes) with a light simulated pad, on a cool phone: `tools/soak.sh`.
+1. The full 30 minutes in a row, on a phone that is cool and not charging: `tools/soak.sh 1800 NAME`.
 2. The picture moving up for a docked keyboard (the test phone has a floating one).
 3. T3, then the first release.
 
