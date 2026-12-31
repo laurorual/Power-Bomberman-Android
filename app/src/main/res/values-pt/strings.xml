@@ -9,7 +9,7 @@
     <string name="options">Opções</string>
     <string name="options_sub">Tela, vibração, idioma</string>
     <string name="files">Arquivos do jogo</string>
-    <string name="files_sub">Verificar, trocar, remover; guardar o progresso</string>
+    <string name="files_sub">Verificar, trocar; guardar progresso</string>
     <string name="update">Atualizar</string>
     <string name="help">Ajuda</string>
     <string name="on">Ligado</string>
@@ -124,7 +124,6 @@
     <string name="update_bad">O arquivo baixado não é uma atualização deste app. Nada foi instalado.</string>
     <string name="downloading">Baixando…</string>
     <string name="no_network">Sem resposta. Confira a internet e tente de novo.</string>
-    <string name="share_log">Compartilhar o log</string>
     <string name="licences">Licenças</string>
     <string name="about">App não oficial, sem ligação com os autores do jogo, a Hudson Soft ou a Konami. Não contém nenhum arquivo do jogo.</string>
     <string name="opening">Abrindo o jogo…</string>
@@ -133,16 +132,29 @@
     <string name="paused">Pausado</string>
     <string name="menu_online">A partida online continua</string>
     <string name="save_quit">Salvar e sair</string>
-    <string name="game_crashed">O jogo parou de repente (%1$d).</string>
     <string-array name="help">
         <item>Como abro o menu durante o jogo?</item>
         <item>Use o gesto Voltar do celular (em tela cheia, deslize duas vezes), o botão de três riscos ou o botão central do controle externo.</item>
         <item>Os botões atrapalham</item>
         <item>Vá em Controles, Botões de toque. Lá você pode mover, mudar o tamanho, esconder ou deixar cada um mais transparente.</item>
         <item>O jogo não abre</item>
-        <item>Use Verificar os arquivos em Arquivos do jogo. Se estiver tudo certo, reinicie o celular e tente de novo; se continuar, use Compartilhar o log.</item>
+        <item>Use Verificar os arquivos em Arquivos do jogo. Se estiver tudo certo, reinicie o celular e tente de novo; se continuar, envie o registro (logo abaixo).</item>
         <item>Vou perder o progresso?</item>
         <item>Ao atualizar, não. Desinstalar o app apaga tudo: guarde uma cópia antes em Arquivos do jogo.</item>
     </string-array>
     <string name="licence_texts">Textos completos</string>
+    <string name="update_refused">O Android não instalou a atualização. Tente de novo; se continuar, baixe o APK na página deste app.</string>
+    <string name="update_sub">Procura versões novas sozinho</string>
+    <string name="update_there">Há uma versão nova</string>
+    <string name="update_daily">O app procura sozinho uma vez por dia, quando você o abre.</string>
+    <string name="help_sub">Dúvidas, avisar de um problema, créditos</string>
+    <string name="share_log">Enviar o registro</string>
+    <string name="save_log">Salvar o registro</string>
+    <string name="issues">Abrir a página de problemas</string>
+    <string name="report">Algo deu errado?</string>
+    <string name="report_text">Envie o registro (log) e conte o que você estava fazendo. Ele tem o modelo do celular, as opções deste app e o que o jogo escreveu nas últimas vezes em que abriu. Nada é enviado sozinho.</string>
+    <string name="about_title">Sobre</string>
+    <string name="failed_title">O jogo fechou por causa de um erro</string>
+    <string name="failed_text">O seu progresso continua guardado. O registro ajuda a descobrir o que houve: quer enviá-lo?</string>
+    <string name="not_now">Agora não</string>
 </resources>

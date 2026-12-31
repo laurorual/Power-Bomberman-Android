@@ -41,6 +41,8 @@ The job workers (0x24eac10) use locks and locked instructions throughout: no suc
 - The runner looks at a pad once a step and keeps the last state: a press and release that arrive together would be lost. `one_change()`
   in `input.c` gives each step no more than one change of a button.
 - A `[PLAYERn]` section in config.ini makes that player human at once: pbshim writes it only for pads that are there.
+- A USB pad goes in steps ("changed" with fewer sources, then "removed"): `PadInput.look()` compares the pads before and after instead of
+  trusting the event.
 - `adb shell input` starts a Java program for every tap: it lowers the frame rate and warms the phone. For long tests use `tools/fakepad.sh`.
 
 ## Shape of the picture
@@ -50,6 +52,17 @@ whole 16:9 picture, so menus keep their bars.
 ## Pausing
 Out of sight or behind the menu the game is stopped with SIGSTOP, except online (pbshim's `connect` tells the app). It
 writes `data.bin` during play, not only at the end, so little is lost when Android ends the app in the background.
+- A stopped process that still has its sound open loses it: Android gives up on it after about 20 seconds and the game stays silent for
+  good. So the app first sends `MSG_HOLD`, pbhost closes the sound (`alcDevicePauseSOFT`) and answers, and only then comes SIGSTOP.
+- Sound without ears: `adb logcat` has a line of `AudioTrackImpl` with `maxAmplitude` every 5 seconds.
+
+## Online with a VPN
+The runner's first socket crashes on an interface without an address (pb-r36s, `pbfix`). The same fix is in pbshim (`getifaddrs` in
+`x11.c`), so `pbfix.so` is not needed. Tested on the PC with a bare `tun0`; not yet on a phone with a VPN on.
+
+## Updates
+`tools/fake-release.sh` plays GitHub for a test build. Android's permission to install and its last question belong to the user.
+A 404 ("nothing published") counts as no answer: it is asked again at the next opening, not a day later.
 
 ## Test phone
 Android 16, Dimensity 8400, Mali-G720, 8 cores, 12 GB, 4 KB pages, 2712x1220 at 120 Hz. GLES 3.2, native fences work.

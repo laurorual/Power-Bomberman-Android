@@ -19,9 +19,11 @@ enum {
     MSG_PLUG,           // a: pad, b: there or not
     MSG_KEY,            // a: SDL scancode, b: down, c: SDL modifiers
     MSG_QUIT,
+    MSG_HOLD,           // a: the game is about to be stopped (1) or goes on (0); b: comes back with NOTE_HELD
 };
 enum { NOTE_ONLINE = 1,     // s: "1" while the game has a connection to a server
-       NOTE_END };          // it has saved and ends
+       NOTE_END,            // it has saved and ends
+       NOTE_HELD };         // b: of MSG_HOLD; the sound is closed, it may be stopped now
 struct msg { int32_t type, a, b, c, d; char s[108]; };
 
 static inline int msg_send(int sock, const struct msg *m, int fd) {

@@ -9,7 +9,7 @@
     <string name="options">Options</string>
     <string name="options_sub">Picture, vibration, language</string>
     <string name="files">Game files</string>
-    <string name="files_sub">Check, change, remove; save your progress</string>
+    <string name="files_sub">Check, change; save your progress</string>
     <string name="update">Update</string>
     <string name="help">Help</string>
     <string name="on">On</string>
@@ -124,7 +124,6 @@
     <string name="update_bad">The downloaded file is not an update of this app. Nothing was installed.</string>
     <string name="downloading">Downloading…</string>
     <string name="no_network">There was no answer. Check your connection and try again.</string>
-    <string name="share_log">Send the log</string>
     <string name="licences">Licences</string>
     <string name="about">An unofficial app, not made by the authors of the game, Hudson Soft or Konami. It contains no files of the game.</string>
     <string name="opening">Opening the game…</string>
@@ -133,16 +132,29 @@
     <string name="paused">Paused</string>
     <string name="menu_online">The match goes on online</string>
     <string name="save_quit">Save and quit</string>
-    <string name="game_crashed">The game stopped unexpectedly (%1$d).</string>
     <string-array name="help">
         <item>How do I open the menu during the game?</item>
         <item>Use the Back gesture of your phone (in full screen, swipe twice), the button with three lines, or the logo button of a gamepad.</item>
         <item>The buttons are in the way</item>
         <item>Go to Controls, Touch buttons. There you can move, resize, hide or fade each one.</item>
         <item>The game does not start</item>
-        <item>Check the files in Game files. If they are fine, restart the phone and try again; if it still fails, use Send the log.</item>
+        <item>Check the files in Game files. If they are fine, restart the phone and try again; if it still fails, send the log (just below).</item>
         <item>Will I lose my progress?</item>
         <item>Not when you update. Uninstalling the app deletes it: save a copy in Game files first.</item>
     </string-array>
     <string name="licence_texts">Full texts</string>
+    <string name="update_refused">Android did not install the update. Try again; if it happens again, get the APK from this app\'s page.</string>
+    <string name="update_sub">Looks for new versions by itself</string>
+    <string name="update_there">There is a new version</string>
+    <string name="update_daily">The app looks by itself once a day, when you open it.</string>
+    <string name="help_sub">Questions, reporting a problem, credits</string>
+    <string name="share_log">Send the log</string>
+    <string name="save_log">Save the log</string>
+    <string name="issues">Open the page for problems</string>
+    <string name="report">Did something go wrong?</string>
+    <string name="report_text">Send the log and say what you were doing. It has the model of your phone, the settings of this app and what the game wrote in the last starts. Nothing is sent by itself.</string>
+    <string name="about_title">About</string>
+    <string name="failed_title">The game stopped because of an error</string>
+    <string name="failed_text">Your progress is kept. The log helps to find out what happened: do you want to send it?</string>
+    <string name="not_now">Not now</string>
 </resources>

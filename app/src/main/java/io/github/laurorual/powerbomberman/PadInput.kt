@@ -19,15 +19,12 @@ class PadInput(private val c: Context, private val used: () -> Unit, private val
     fun start() { manager.registerInputDeviceListener(this, null); look() }
     fun stop() = manager.unregisterInputDeviceListener(this)
     override fun onInputDeviceAdded(id: Int) = look()
-    override fun onInputDeviceRemoved(id: Int) {
-        val pad = slot[id]
-        if (pad == 0) Pads.releaseAll()
-        look()
-        if (pad != null) gone(slot.isEmpty())
-    }
+    override fun onInputDeviceRemoved(id: Int) = look()
     override fun onInputDeviceChanged(id: Int) = look()
 
+    /** What is there now against what was. A USB pad goes in steps (first its buttons, "changed", then itself), so no single notice can be trusted. */
     private fun look() {
+        val before = HashMap(slot)
         slot.clear(); maps.clear()
         val all = pads()
         val taken = HashSet<Int>()
@@ -35,6 +32,12 @@ class PadInput(private val c: Context, private val used: () -> Unit, private val
         for (d in all) if (d.id !in slot) { val p = (0..3).firstOrNull { it !in taken } ?: 3; slot[d.id] = p; taken += p }
         for (d in all) maps[d.id] = map(c, d)
         for (p in 1..3) Pads.plug(p, p in taken)
+        val lost = before.keys - slot.keys
+        lost.forEach { keysDown.remove(it) }
+        if (lost.any { before[it] == 0 }) Pads.releaseAll()
+        // one that is part of the phone does not count: nobody holds it
+        if (all.any { it.id !in before && it.isExternal }) used()
+        if (lost.isNotEmpty()) gone(slot.isEmpty())
     }
 
     /** True when the event was for the game. */

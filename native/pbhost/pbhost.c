@@ -40,12 +40,28 @@ static void pad_event(int n, int type, int code, int value) {
         if (*fd > 0 && send(*fd, e, sizeof e, MSG_NOSIGNAL | MSG_DONTWAIT) < 0 && errno != EAGAIN) { close(*fd); *fd = 0; }
     }
 }
+// A stopped process with its sound open: Android gives up on it after some seconds, and it stays silent for good. So OpenAL
+// closes the output before, and opens it again after.
+static void hold(int on) {
+    void *al = dlopen("libopenal.so", RTLD_NOW | RTLD_NOLOAD);
+    void *(*current)(void) = al ? (void *(*)(void))dlsym(al, "alcGetCurrentContext") : NULL;
+    void *(*device)(void *) = al ? (void *(*)(void *))dlsym(al, "alcGetContextsDevice") : NULL;
+    void (*set)(void *) = al ? (void (*)(void *))dlsym(al, on ? "alcDevicePauseSOFT" : "alcDeviceResumeSOFT") : NULL;
+    void *c = current ? current() : NULL, *d = c && device ? device(c) : NULL;
+    if (d && set) set(d);
+    if (al) dlclose(al);
+}
 static void *reader(void *a) {
     (void)a;
     struct msg m;
     int fd;
     pthread_setname_np(pthread_self(), "pb-host");
     while (msg_recv(sock, &m, &fd)) {
+        if (m.type == MSG_HOLD) {
+            hold(m.a);
+            if (m.a) { struct msg r = {.type = MSG_NOTE, .a = NOTE_HELD, .b = m.b}; msg_send(sock, &r, -1); }
+            continue;
+        }
         pthread_mutex_lock(&lock);
         switch (m.type) {
         case MSG_RELEASE:

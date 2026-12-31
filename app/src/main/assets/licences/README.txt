@@ -13,6 +13,9 @@ libstdc++ and libgcc_s of GCC 10.5.0, as built by Ubuntu 20.04, only stripped: G
 
 The Kotlin library: Apache 2.0 (Apache-2.0.txt). The C++ library of the Android NDK: Apache 2.0 with LLVM exceptions
 
+The letters of the headings, Jersey 10: SIL Open Font License 1.1 (jersey-font.txt)
+    https://github.com/scfried/soft-type-jersey
+
 The font Hack 3.003: MIT and Bitstream Vera licences (hack-font.txt)
 
-Power Bomberman itself is not part of this app. It belongs to its authors.
+Power Bomberman itself is not part of this app. It belongs to its authors; only its icon is used, as the sign of this app.

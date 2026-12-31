@@ -1,10 +1,13 @@
 <resources>
-    <color name="night">#10142B</color>
+    <color name="night">#0D2720</color>
+    <color name="card">#174034</color>
+    <color name="flame">#F87800</color>
+    <color name="sun">#F8C800</color>
     <style name="App" parent="@android:style/Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/night</item>
-        <item name="android:colorPrimary">#1F2750</item>
-        <item name="android:colorPrimaryDark">#10142B</item>
-        <item name="android:colorAccent">#FFC93C</item>
+        <item name="android:colorPrimary">@color/card</item>
+        <item name="android:colorPrimaryDark">@color/night</item>
+        <item name="android:colorAccent">@color/sun</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:alertDialogTheme">@style/Ask</item>
@@ -14,6 +17,9 @@
         <item name="android:windowBackground">@android:color/black</item>
     </style>
     <style name="Ask" parent="@android:style/Theme.Material.Dialog.Alert">
-        <item name="android:colorAccent">#FFC93C</item>
+        <item name="android:colorAccent">@color/sun</item>
+        <item name="android:colorBackgroundFloating">@color/card</item>
+        <item name="android:colorBackground">@color/card</item>
+        <item name="android:windowBackground">@color/card</item>
     </style>
 </resources>

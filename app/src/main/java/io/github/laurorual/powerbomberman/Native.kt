@@ -14,10 +14,12 @@ object Native {
     const val NOTE = 4
     const val NOTE_ONLINE = 1
     const val NOTE_END = 2
+    const val NOTE_HELD = 3
     const val PAD = 33
     const val PLUG = 34
     const val KEY = 35
     const val QUIT = 36
+    const val HOLD = 37
 
     init { System.loadLibrary("pbapp") }
 

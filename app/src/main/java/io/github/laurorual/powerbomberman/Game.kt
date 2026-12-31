@@ -8,6 +8,8 @@ import java.io.File
 
 /** The game's files and its process. One for the whole app: the process outlives an activity that is made again. */
 object Game : Native.Listener {
+    private const val STOP = 19
+    private const val CONT = 18
     const val PB_SIZE = 46801464L       // pb of 0.7.8c for Linux: the shim's patches fit only this one
 
     interface Screen {
@@ -22,14 +24,21 @@ object Game : Native.Listener {
     @Volatile var online = false
         private set
     private var frozen = false
+    private var app: Context? = null
+    private var turn = 0
     @Volatile private var ended = false
     private val main = Handler(Looper.getMainLooper())
 
     fun freeze(on: Boolean) {
         if (!running || on == frozen) return
         frozen = on
-        Native.signal(if (on) 19 else 18)           // SIGSTOP, SIGCONT
+        app?.let { Report.note(it, if (on) "game waits" else "game goes on") }
+        val n = ++turn
+        if (!on) Native.signal(CONT)
+        Native.send(Native.HOLD, if (on) 1 else 0, n, 0, 0)     // the game closes its sound first, and says so
+        if (on) main.postDelayed({ stop(n) }, 1000)
     }
+    private fun stop(n: Int) { if (running && frozen && n == turn) Native.signal(STOP) }
 
     fun dir(c: Context) = File(c.filesDir, "game")
     fun home(c: Context) = File(c.filesDir, "home")
@@ -52,7 +61,7 @@ object Game : Native.Listener {
     fun start(c: Context, width: Int, height: Int, extra: Map<String, String> = emptyMap()): Boolean {
         if (running) return true
         if (!installed(c)) return false
-        online = false; frozen = false; ended = false
+        online = false; frozen = false; ended = false; app = c.applicationContext
         Pads.forget(); Pads.typing = null
         val native = c.applicationInfo.nativeLibraryDir
         val libs = libs(c)
@@ -78,18 +87,23 @@ object Game : Native.Listener {
             "SDL_GAMECONTROLLERCONFIG" to "03000000091200004250000001000000,PB Android pad,a:b0,b:b1,x:b2,y:b3,leftshoulder:b4,rightshoulder:b5," +
                 "lefttrigger:b6,righttrigger:b7,back:b8,start:b9,leftx:a0,lefty:a1,platform:Linux,",
         ) + extra
+        c.cacheDir.listFiles { f -> f.name.startsWith("GameMaker.") }?.forEach { it.deleteRecursively() } // the runner leaves one per start
+        Report.turn(c)
+        Report.note(c, "game starts, ${width}x$height")
         running = Native.start(arrayOf("$native/libbox64.so", "./pb"), env.map { "${it.key}=${it.value}" }.toTypedArray(), dir(c).path, log(c).path, this) != 0
         return running
     }
 
     override fun onMessage(type: Int, a: Int, b: Int, text: String) {
         if (type == Native.WANT_TEXT) main.post { screen?.wantText(a != 0, b != 0) }
-        if (type == Native.NOTE && a == Native.NOTE_ONLINE) online = text == "1"
+        if (type == Native.NOTE && a == Native.NOTE_ONLINE) { online = text == "1"; app?.let { Report.note(it, if (online) "online" else "not online any more") } }
         if (type == Native.NOTE && a == Native.NOTE_END) ended = true
+        if (type == Native.NOTE && a == Native.NOTE_HELD) main.post { stop(b) }
     }
 
     override fun onExit(code: Int) {
         running = false
+        app?.let { Report.note(it, "game ended, code $code${if (ended) ", by itself, saved" else ""}") }
         main.post { screen?.ended(if (ended) 0 else code) }
     }
 }

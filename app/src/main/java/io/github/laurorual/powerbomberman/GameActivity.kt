@@ -56,6 +56,7 @@ class GameActivity : Activity(), SurfaceHolder.Callback, Game.Screen {
         text = TextCatcher(this)
         touch = TouchView(this, s.layout, s.vibrate) { openMenu() }
         pads = PadInput(this, { if (!touch.hidden) touch.hidden = true }, { openMenu() }) { last ->
+            Report.note(this, "a pad is gone")
             // a pad ran out of battery or went out of reach: the touch buttons are back, and the match waits
             if (last) touch.hidden = false
             if (!Game.online && Native.frames() > 0) openMenu()
@@ -178,7 +179,7 @@ class GameActivity : Activity(), SurfaceHolder.Callback, Game.Screen {
         main.postDelayed({ Native.signal(KILL) }, 8000)
     }
     override fun ended(code: Int) {
-        if (code != 0 && !quitting) Toast.makeText(this, getString(R.string.game_crashed, code), Toast.LENGTH_LONG).show()
+        if (code != 0 && !quitting) Report.failed(this, "game, code $code")
         finish()
     }
 

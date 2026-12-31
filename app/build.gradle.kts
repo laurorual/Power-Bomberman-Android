@@ -1,6 +1,6 @@
 plugins { id("com.android.application") }
 
-val v = rootProject.file("VERSION").readText().trim()
+val v = (findProperty("pbVersion") as String?) ?: rootProject.file("VERSION").readText().trim()
 
 android {
     namespace = "io.github.laurorual.powerbomberman"

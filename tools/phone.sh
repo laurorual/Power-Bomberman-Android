@@ -34,8 +34,8 @@ run) shift
   adb shell am start -f 0x10008000 -n "$app/.MainActivity" --esa env "'${list:-A=1}'" ;;
 stop) adb shell am force-stop "$app" ;;
 log) as tail -n "${2:-40}" files/log.txt ;;
-shot) adb exec-out screencap -p > "$2"        # a third of the size is enough; without the top, where notifications of the owner show up
-  ! command -v ffmpeg > /dev/null || { ffmpeg -loglevel error -y -i "$2" -vf "crop=iw:ih*0.86:0:ih*0.14,scale=904:-1" "${2%.png}.s.png" && mv "${2%.png}.s.png" "$2"; } ;;
+shot) adb exec-out screencap -p > "$2"        # TOP=0.04 cuts less; without the top, where notifications of the owner show up
+  ! command -v ffmpeg > /dev/null || { ffmpeg -loglevel error -y -i "$2" -vf "crop=iw:ih*(1-${TOP:-0.14}):0:ih*${TOP:-0.14},scale=904:-1" "${2%.png}.s.png" && mv "${2%.png}.s.png" "$2"; } ;;
 sh) shift; as sh -c "'$*'" ;;
 *) sed -n '2,8p' "$0"; exit 2 ;;
 esac

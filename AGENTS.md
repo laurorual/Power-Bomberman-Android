@@ -3,8 +3,8 @@
 ## Goal
 
 An Android app that runs the unmodified Linux build of Power Bomberman (0.7.8c, x86_64) with good touch controls and
-external gamepads, simple enough for anyone. The game's files are never in this repository or in the APK: the user
-downloads them from the official page (https://www.bombermanboard.com/viewtopic.php?t=1925) and points the app to them.
+external gamepads, simple enough for anyone. The game's files are never in this repository or in the APK (one exception, decided by the owner: the
+game's icon is the app's icon): the user downloads them from the official page (https://www.bombermanboard.com/viewtopic.php?t=1925) and points the app to them.
 
 ## Documents
 

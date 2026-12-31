@@ -34,9 +34,17 @@ This app runs its **Linux version, 0.7.8c**, on Android phones, with touch butto
 - **Gamepads:** pair one over Bluetooth in your phone's settings, or plug it in. The touch buttons hide by themselves. Up to four people can play on one phone, and the buttons can be changed.
 - When the game asks for text, such as your nickname, your phone's keyboard opens.
 
+## Updates
+
+When you open the app, it looks for a new version, at most once a day. *Update* shows what changed and installs it; the game and your progress stay as they are.
+
 ## Your progress
 
 It stays when you update the app or install the game again. **Uninstalling the app deletes it:** save a copy first in *Game files, Save a copy*.
+
+## Something went wrong?
+
+Send the log: *Help, Send the log* (or *Save the log*), and open an [issue](https://github.com/laurorual/Power-Bomberman-Android/issues) that says what you were doing. The log has the model of your phone, the app's settings and what the game wrote in its last three starts. Nothing is sent by itself.
 
 ## For developers
 
@@ -47,8 +55,9 @@ The original x86_64 program runs in **box64**, built for Android; **pbshim** rep
 
 ## Credits and licences
 
-- The Power Bomberman team, for the game.
+- The Power Bomberman team, for the game. Its icon, which this app also uses, belongs to them.
 - [box64](https://github.com/ptitSeb/box64), by ptitSeb and contributors (MIT).
+- [Jersey 10](https://github.com/scfried/soft-type-jersey), the typeface of the headings, by the Soft Type Project authors (OFL).
 - [OpenAL Soft](https://github.com/kcat/openal-soft), by Chris Robinson and contributors (LGPL).
 
 This project's own code has the [MIT licence](LICENSE). The licences of everything in the app are in [`licences`](app/src/main/assets/licences/README.txt), and in the app under *Help*.
