@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# The test phone, over ADB. Only ever touches our own app.
+# The test phone, over ADB. Only ever touches our test app, never the public one beside it.
 #   tools/phone.sh probe                    model, Android, GPU, page size, free space
 #   tools/phone.sh install                  the debug APK (keeps the app's data)
 #   tools/phone.sh game                     the PC's copy of the game into the app, streamed (no copy left behind)
 #   tools/phone.sh run [NAME=VALUE...]      starts the game with these settings; refuses with the screen off or locked
 #   tools/phone.sh stop | log [LINES] | shot FILE.png | sh COMMAND...   (sh: as the app)
 set -euo pipefail
-root=$(cd "$(dirname "$0")/.." && pwd); app=io.github.laurorual.powerbomberman
+root=$(cd "$(dirname "$0")/.." && pwd); app=io.github.laurorual.powerbomberman.test
 game=/home/lauro/Games/powerbomberman_linux
 as() { adb shell run-as "$app" "$@"; }
 case ${1:-} in
@@ -31,7 +31,7 @@ run) shift
   adb shell dumpsys window | grep -q 'mDreamingLockscreen=true' && { echo "the phone is locked" >&2; exit 1; }
   list=$(IFS=,; echo "$*")
   adb shell am force-stop "$app"
-  adb shell am start -f 0x10008000 -n "$app/.MainActivity" --esa env "'${list:-A=1}'" ;;
+  adb shell am start -f 0x10008000 -n "$app/io.github.laurorual.powerbomberman.MainActivity" --esa env "'${list:-A=1}'" ;;
 stop) adb shell am force-stop "$app" ;;
 log) as tail -n "${2:-40}" files/log.txt ;;
 shot) adb exec-out screencap -p > "$2"        # TOP=0.04 cuts less; without the top, where notifications of the owner show up

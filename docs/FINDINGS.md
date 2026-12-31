@@ -45,6 +45,11 @@ The job workers (0x24eac10) use locks and locked instructions throughout: no suc
   trusting the event.
 - `adb shell input` starts a Java program for every tap: it lowers the frame rate and warms the phone. For long tests use `tools/fakepad.sh`.
 
+## Whose buffers
+Android knows a buffer by its process and a count from 0, and the screen's side keeps the ones it has seen. The first start runs the game
+several times in one process (`setup.c`), so buffers made by the game got the same numbers again and an old "Now Loading" stayed in turn
+with the new pictures (0.1.0). Now the app makes them. To see the numbers: `dumpsys SurfaceFlinger`, "ClientCache state".
+
 ## Shape of the picture
 The menus are 320x224 (almost 4:3) inside the game's 16:9 picture, with bars of its own; battles are 768x448 and up. "Stretched" widens the
 whole 16:9 picture, so menus keep their bars.

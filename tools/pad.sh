@@ -3,7 +3,7 @@
 # -s NAME: a screenshot at the end, .cache/shots/NAME.png. A key may carry a hold time in ms: r=600
 set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd); shot=; [ "${1:-}" != -s ] || { shot=$2; shift 2; }
-adb shell dumpsys activity activities | grep -m1 topResumed | grep -q io.github.laurorual.powerbomberman || { echo "our app is not in front" >&2; exit 1; }
+adb shell dumpsys activity activities | grep -m1 topResumed | grep -q io.github.laurorual.powerbomberman.test || { echo "our app is not in front" >&2; exit 1; }
 cmds=
 for k; do
   ms=${k#*=}; [ "$ms" != "$k" ] || ms=120; k=${k%%=*}

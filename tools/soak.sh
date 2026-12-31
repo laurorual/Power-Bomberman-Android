@@ -5,7 +5,7 @@
 set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd); cd "$root"; secs=$1 name=$2; shift 2; hot=${HOT:-48}
 temp() { adb shell dumpsys battery | awk '/^ *temperature:/ {printf "%d", $2 / 10}'; }
-alive() { [ -n "$(adb shell run-as io.github.laurorual.powerbomberman ps -A -o NAME | grep -x 'pb *')" ]; }
+alive() { [ -n "$(adb shell run-as io.github.laurorual.powerbomberman.test ps -A -o NAME | grep -x 'pb *')" ]; }
 [ "$(temp)" -lt "$hot" ] || { echo "too hot to begin: $(temp) °C" >&2; exit 3; }
 if [ -z "${GOON:-}" ]; then
   adb logcat -c; tools/phone.sh run PBSHIM_STATS=2 "$@" > /dev/null; sleep "${START:-12}"
@@ -23,7 +23,7 @@ while [ $SECONDS -lt $end ]; do
   echo "1$k" >&8; sleep 3
   n=$((n + 1)); [ $((n % 4)) = 0 ] || continue
   alive || { why="THE GAME ENDED" code=1; break; }
-  adb shell dumpsys activity activities | grep -m1 topResumed | grep -q io.github.laurorual.powerbomberman || { why="our app is not in front any more" code=2; break; }
+  adb shell dumpsys activity activities | grep -m1 topResumed | grep -q io.github.laurorual.powerbomberman.test || { why="our app is not in front any more" code=2; break; }
   t=$(temp); [ "$t" -lt "$hot" ] || { why="hot: $t °C" code=3; break; }
 done
 tools/phone.sh shot ".cache/shots/$name-end.png"; tools/phone.sh log 20000 > ".cache/logs/$name.log"

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # T2: a small x86_64 glibc C++ program (tests/hello.cpp) on the installed app's box64: iostream, threads, exceptions, stat, ctype.
 set -euo pipefail
-root=$(cd "$(dirname "$0")/.." && pwd); app=io.github.laurorual.powerbomberman; t=$root/.cache/t
+root=$(cd "$(dirname "$0")/.." && pwd); app=io.github.laurorual.powerbomberman.test; t=$root/.cache/t
 mkdir -p "$t"
 podman run --rm --network none --security-opt label=disable -v "$t:/t" -v "$root/tests:/s:ro" localhost/pb-build:1 g++ -O1 -no-pie -pthread -o /t/hello /s/hello.cpp
 # exec-in returns before the phone has written everything: wait for the full size

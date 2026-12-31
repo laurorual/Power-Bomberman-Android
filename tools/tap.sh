@@ -4,7 +4,7 @@
 set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd); shot=; [ "${1:-}" != -s ] || { shot=$2; shift 2; }
 for t; do
-  adb shell dumpsys activity activities | grep -m1 topResumed | grep -qE "io.github.laurorual.powerbomberman|documentsui" || { echo "our app is not in front" >&2; exit 1; }
+  adb shell dumpsys activity activities | grep -m1 topResumed | grep -qE "io.github.laurorual.powerbomberman.test|documentsui" || { echo "our app is not in front" >&2; exit 1; }
   [ "$t" != back ] || { adb shell input keyevent 4; sleep 1; continue; }
   adb shell "uiautomator dump /data/local/tmp/pb-ui.xml >/dev/null 2>&1; cat /data/local/tmp/pb-ui.xml; rm -f /data/local/tmp/pb-ui.xml" > "$root/.cache/ui.xml"
   at=$(python3 -I - "$root/.cache/ui.xml" "$t" <<'P'

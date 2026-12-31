@@ -9,7 +9,8 @@
 enum { PB_BUFFERS = 5, PB_PADS = 4 };
 enum {
     // game -> app
-    MSG_BUFFERS = 1,    // a, b: size; then PB_BUFFERS AHardwareBuffer handles
+    MSG_BUFFERS = 1,    // a, b: the size it needs. The app answers with the same message (a: 0 if it has none), then PB_BUFFERS
+                        // AHardwareBuffer handles; what it says about buffers from then on is about these
     MSG_FRAME,          // a: buffer, ready when the fence that comes with it is; no fence: ready now
     MSG_WANT_TEXT,      // a: the game waits for text (1) or not any more (0); b: 1 for the online chat
     MSG_NOTE,           // a: what (NOTE_*), s

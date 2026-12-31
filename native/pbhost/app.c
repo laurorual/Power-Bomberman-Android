@@ -38,13 +38,14 @@ static int queued;
 static ASurfaceControl *sc;
 static ARect dest;
 static long frames;
+static int set;                                     // how many times there were new buffers
 
 static void release(int s, int i, int fence) {
     struct msg m = {.type = MSG_RELEASE, .a = i};
     msg_send(s, &m, fence);
     if (fence >= 0) close(fence);
 }
-struct done { int sock, prev; };
+struct done { int sock, prev, set; };
 // How evenly the pictures come on the screen, once in 600 in the log: the time between them in 1/120 s
 static int dropped, missed;
 static void rhythm(int64_t t) {
@@ -71,7 +72,7 @@ static void completed(void *p, ASurfaceTransactionStats *st) {
     if (n) fence = ASurfaceTransactionStats_getPreviousReleaseFenceFd(st, list[0]);
     ASurfaceTransactionStats_releaseASurfaceControls(list);
     pthread_mutex_lock(&lock);
-    if (d->prev >= 0 && d->sock == sock) release(sock, d->prev, fence);
+    if (d->prev >= 0 && d->sock == sock && d->set == set) release(sock, d->prev, fence);
     else if (fence >= 0) close(fence);
     pthread_mutex_unlock(&lock);
     free(d);
@@ -93,7 +94,7 @@ static void show(int i, int fence, int prev) {
     if (timeline && vsync_id) timeline(t, vsync_id);
     if (present_at) ASurfaceTransaction_setDesiredPresentTime(t, present_at);
     struct done *d = malloc(sizeof *d);
-    *d = (struct done){sock, prev};
+    *d = (struct done){sock, prev, set};
     ASurfaceTransaction_setOnComplete(t, d, completed);
     ASurfaceTransaction_apply(t);
     ASurfaceTransaction_delete(t);
@@ -200,6 +201,26 @@ static void forget(void) {          // the buffers of a game that is gone
     queued = 0;
     shown = -1;
 }
+// The buffers are made here, not by the game. Android knows a buffer by its process and a count from 0, and keeps the ones it
+// has seen: the game starts itself again in the same process during its first start (pbshim's setup.c), its new buffers would
+// have the numbers of the old ones, and one of those stays on the screen, in turn with the new pictures. With the lock held.
+static void make_buffers(int s, int w, int h) {
+    AHardwareBuffer_Desc d = {.width = (uint32_t)w, .height = (uint32_t)h, .layers = 1, .format = AHARDWAREBUFFER_FORMAT_R8G8B8A8_UNORM,
+                              .usage = AHARDWAREBUFFER_USAGE_GPU_FRAMEBUFFER | AHARDWAREBUFFER_USAGE_GPU_SAMPLED_IMAGE | AHARDWAREBUFFER_USAGE_COMPOSER_OVERLAY};
+    struct msg m = {.type = MSG_BUFFERS, .a = w, .b = h};
+    bw = w; bh = h; set++;
+    forget();
+    for (int i = 0; i < PB_BUFFERS; i++) {
+        if (buffer[i]) AHardwareBuffer_release(buffer[i]);
+        buffer[i] = NULL;
+    }
+    for (int i = 0; i < PB_BUFFERS && m.a; i++) if (AHardwareBuffer_allocate(&d, &buffer[i])) { LOG("no buffer of %dx%d", w, h); buffer[i] = NULL; m.a = 0; }
+    if (msg_send(s, &m, -1) || !m.a) return;
+    for (int i = 0; i < PB_BUFFERS; i++) {
+        int e = AHardwareBuffer_sendHandleToUnixSocket(buffer[i], s);
+        if (e) { LOG("buffer %d not sent: %d", i, e); return; }
+    }
+}
 static void *reader(void *a) {
     int s = (int)(intptr_t)a, fd, status = 0;
     pid_t pid = child;
@@ -211,13 +232,7 @@ static void *reader(void *a) {
         if (fd >= 0) close(fd);
         if (m.type == MSG_BUFFERS) {
             pthread_mutex_lock(&lock);
-            bw = m.a; bh = m.b; forget();
-            for (int i = 0; i < PB_BUFFERS; i++) {
-                if (buffer[i]) AHardwareBuffer_release(buffer[i]);
-                buffer[i] = NULL;
-                int e = AHardwareBuffer_recvHandleFromUnixSocket(s, &buffer[i]);
-                if (e) LOG("buffer %d: %d", i, e);
-            }
+            make_buffers(s, m.a, m.b);
             pthread_mutex_unlock(&lock);
         } else {
             m.s[sizeof m.s - 1] = 0;

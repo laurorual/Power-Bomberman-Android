@@ -3,7 +3,7 @@
 #   tools/fake-release.sh VERSION | bad   serves until Ctrl+C (bad: an APK signed with another key; answers 500 with "error")
 # Only a test build asks there, while files/update-server exists; it is removed at the end.
 set -euo pipefail
-root=$(cd "$(dirname "$0")/.." && pwd); cd "$root"; app=io.github.laurorual.powerbomberman; v=${1:?version}; d=.cache/release; port=8099
+root=$(cd "$(dirname "$0")/.." && pwd); cd "$root"; app=io.github.laurorual.powerbomberman.test; v=${1:?version}; d=.cache/release; port=8099
 repo=$(sed -n 's/.*const val REPO = "\(.*\)"/\1/p' app/src/main/java/io/github/laurorual/powerbomberman/Updates.kt)
 rm -rf "$d"; mkdir -p "$d/repos/$repo/releases"
 if [ "$v" != error ]; then

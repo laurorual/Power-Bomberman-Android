@@ -18,7 +18,9 @@ android {
         getByName("debug") { storeFile = rootProject.file("debug.keystore"); storePassword = "android"; keyAlias = "androiddebugkey"; keyPassword = "android" }
     }
     buildTypes {
-        release { isMinifyEnabled = false }
+        release { isMinifyEnabled = false; manifestPlaceholders["label"] = "@string/app_name" }
+        // beside the public app, which has another key: the tests never touch the owner's game and progress
+        debug { applicationIdSuffix = ".test"; manifestPlaceholders["label"] = "PB test" }
     }
     // box64 is a program: it has to be a file in nativeLibraryDir, the only place an app may start one from
     packaging { jniLibs { useLegacyPackaging = true; keepDebugSymbols += "**/*.so" } }

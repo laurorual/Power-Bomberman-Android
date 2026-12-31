@@ -25,6 +25,8 @@ static int sock = -1, width, height;
 static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
 static pthread_cond_t freed = PTHREAD_COND_INITIALIZER;
 static struct { int busy, fence; } state[PB_BUFFERS];
+static AHardwareBuffer *buffer[PB_BUFFERS];
+static int have;                            // the buffers: 1 they are there, -1 there are none
 static struct msg events[256];
 static unsigned ev_in, ev_out;
 static struct { int there, readers[8]; } pads[PB_PADS];
@@ -51,6 +53,16 @@ static void hold(int on) {
     if (d && set) set(d);
     if (al) dlclose(al);
 }
+// Made by the app (app.c says why). What came before is about the buffers of the game's last start in this process.
+static void take_buffers(int there) {
+    for (int i = 0; i < PB_BUFFERS; i++) {
+        if (state[i].fence >= 0) close(state[i].fence);
+        state[i].busy = 0; state[i].fence = -1;
+        if (there && AHardwareBuffer_recvHandleFromUnixSocket(sock, &buffer[i])) { LOG("buffer %d did not come", i); there = 0; }
+    }
+    have = there ? 1 : -1;
+    pthread_cond_broadcast(&freed);
+}
 static void *reader(void *a) {
     (void)a;
     struct msg m;
@@ -64,8 +76,9 @@ static void *reader(void *a) {
         }
         pthread_mutex_lock(&lock);
         switch (m.type) {
+        case MSG_BUFFERS: take_buffers(m.a); break;
         case MSG_RELEASE:
-            if (m.a >= 0 && m.a < PB_BUFFERS) { state[m.a].busy = 0; state[m.a].fence = fd; fd = -1; pthread_cond_signal(&freed); }
+            if (m.a >= 0 && m.a < PB_BUFFERS) { if (state[m.a].fence >= 0) close(state[m.a].fence); state[m.a].busy = 0; state[m.a].fence = fd; fd = -1; pthread_cond_signal(&freed); }
             break;
         case MSG_PAD: if (m.a >= 0 && m.a < PB_PADS) pad_event(m.a, m.b, m.c, m.d); break;
         case MSG_PLUG:
@@ -136,15 +149,16 @@ static int buffers(void) {
     glBindFramebuffer(GL_FRAMEBUFFER, screen);
     glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, screen_tex, 0);
     struct msg m = {.type = MSG_BUFFERS, .a = width, .b = height};
-    AHardwareBuffer *b[PB_BUFFERS];
-    AHardwareBuffer_Desc d = {.width = (uint32_t)width, .height = (uint32_t)height, .layers = 1, .format = AHARDWAREBUFFER_FORMAT_R8G8B8A8_UNORM,
-                              .usage = AHARDWAREBUFFER_USAGE_GPU_FRAMEBUFFER | AHARDWAREBUFFER_USAGE_GPU_SAMPLED_IMAGE | AHARDWAREBUFFER_USAGE_COMPOSER_OVERLAY};
+    if (msg_send(sock, &m, -1)) return -1;
+    pthread_mutex_lock(&lock);
+    while (!have) pthread_cond_wait(&freed, &lock);
+    pthread_mutex_unlock(&lock);
+    if (have < 0) { LOG("no buffers of %dx%d", width, height); return -1; }
     glGenFramebuffers(PB_BUFFERS, fbo);
     for (int i = 0; i < PB_BUFFERS; i++) {
         GLuint t;
         EGLint ia[] = {EGL_IMAGE_PRESERVED_KHR, EGL_TRUE, EGL_NONE};
-        if (AHardwareBuffer_allocate(&d, &b[i])) { LOG("no buffer of %dx%d", width, height); return -1; }
-        EGLImageKHR im = image(dpy, EGL_NO_CONTEXT, EGL_NATIVE_BUFFER_ANDROID, client(b[i]), ia);
+        EGLImageKHR im = image(dpy, EGL_NO_CONTEXT, EGL_NATIVE_BUFFER_ANDROID, client(buffer[i]), ia);
         glGenTextures(1, &t);
         glBindTexture(GL_TEXTURE_2D, t);
         target(GL_TEXTURE_2D, im);
@@ -157,8 +171,6 @@ static int buffers(void) {
     glViewport(0, 0, width, height);
     glScissor(0, 0, width, height);
     glClear(GL_COLOR_BUFFER_BIT);
-    if (msg_send(sock, &m, -1)) return -1;
-    for (int i = 0; i < PB_BUFFERS; i++) if (AHardwareBuffer_sendHandleToUnixSocket(b[i], sock)) { LOG("buffer %d not sent", i); return -1; }
     LOG("%s, %s, %dx%d, fences: %s", glGetString(GL_RENDERER), glGetString(GL_VERSION), width, height, dup_fence ? "yes" : "no");
     return 0;
 }
