@@ -30,7 +30,10 @@ static unsigned ev_in, ev_out;
 static struct { int there, readers[8]; } pads[PB_PADS];
 
 static void pad_event(int n, int type, int code, int value) {
-    if (getenv("PB_PADLOG")) LOG("pad %d: %d %d %d", n, type, code, value);
+    if (getenv("PB_PADLOG")) {
+        struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t);
+        LOG("pad %d: %d %d %d at %ld ms", n, type, code, value, (long)(t.tv_sec * 1000 + t.tv_nsec / 1000000));
+    }
     struct input_event e[2] = {{.type = (uint16_t)type, .code = (uint16_t)code, .value = value}, {.type = EV_SYN, .code = SYN_REPORT}};
     for (int i = 0; i < 8; i++) {
         int *fd = &pads[n].readers[i];

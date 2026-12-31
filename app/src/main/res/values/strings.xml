@@ -81,8 +81,8 @@
     <string name="done">Done</string>
     <string name="editor_hint">Drag the buttons to where you want them. Tap one to change its size.</string>
     <string name="picture">Picture</string>
-    <string name="picture_sub">Original shape, or stretched over the whole screen</string>
-    <string name="picture_fill">Whole screen</string>
+    <string name="picture_sub">Original shape, or stretched to the sides</string>
+    <string name="picture_fill">Stretched</string>
     <string name="picture_original">Original</string>
     <string name="vibrate">Vibration</string>
     <string name="vibrate_sub">When you touch a button</string>

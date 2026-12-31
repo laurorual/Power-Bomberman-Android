@@ -81,8 +81,8 @@
     <string name="done">Pronto</string>
     <string name="editor_hint">Arraste os botões para onde quiser. Toque em um para mudar o tamanho.</string>
     <string name="picture">Tela</string>
-    <string name="picture_sub">Proporção original ou esticada na tela toda</string>
-    <string name="picture_fill">Tela toda</string>
+    <string name="picture_sub">Proporção original ou esticada para os lados</string>
+    <string name="picture_fill">Esticada</string>
     <string name="picture_original">Original</string>
     <string name="vibrate">Vibração</string>
     <string name="vibrate_sub">Ao tocar em um botão</string>

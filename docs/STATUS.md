@@ -5,14 +5,14 @@
 ## Works (tested over ADB, T2)
 - First start (819 stages, under 3 minutes), second start about 7 s, battles, sound playing, save and quit with progress kept.
 - 60 fps with an even pace in usual battles. With 12 players on wide stages: 58 fps on a cool phone, 40 to 50 once it is hot
-  (48 °C, charging), 8 minutes in a row without a failure since the collector stays on the main thread (FINDINGS).
+  (48 °C, charging), over 7 minutes in a row without a failure since the collector stays on the main thread (FINDINGS).
 - Touch pad, editor, up to 4 pads (simulated ones), keyboard for names, menu, pause out of sight, online connection (no match played).
 - Import of the official `.tar.gz` with clear errors for a wrong or incomplete file, check, progress copies.
 - `tools/publish.sh key | build` with a throw-away key.
 
 ## To do
 1. A long run (30 minutes) with a light simulated pad, on a cool phone: `tools/soak.sh`.
-2. The rest of T2: keyboard's confirm and cancel, changing a pad's buttons, unplugging a pad, "Whole screen", the release build.
+2. The picture moving up for a docked keyboard (the test phone has a floating one).
 3. T3, then the first release.
 
 ## Not tested, and it can't be here

@@ -5,6 +5,8 @@
 // mapping names (on the RG351P/V they are ABS_Z and ABS_RX, both the wrong way round). A pad without any axis gets
 // a stick that only the direction keys move. While the on-screen keyboard is there, it has the pads.
 #include "pbshim.h"
+#include <errno.h>
+#include <sys/socket.h>
 #include <dlfcn.h>
 #include <signal.h>
 #include <stdarg.h>
@@ -116,11 +118,37 @@ EXPORT int ioctl(int fd, unsigned long what, ...) {
     return 0;
 }
 
+#ifdef PB_ANDROID
+// The runner looks at a pad once a step and keeps only how it was left: a button pressed and let go since the last look would
+// be lost (Android can deliver both at once). So a step gets no more than one change of each button; the rest waits for the next.
+static int one_change(int fd, size_t *n) {
+    static struct { int fd; long step; } cut[8];
+    struct input_event e[32];
+    ssize_t r = recv(fd, e, sizeof e, MSG_PEEK | MSG_DONTWAIT);
+    if (r < (ssize_t)sizeof *e) return 1;                      // nothing, closed or not a socket: read() tells
+    int all = (int)((size_t)r / sizeof *e), k = fd & 7;
+    if (cut[k].fd == fd && cut[k].step == steps) return 0;
+    for (int i = 1; i < all; i++)
+        for (int j = 0; j < i; j++)
+            if (e[i].type != EV_SYN && e[i].type == e[j].type && e[i].code == e[j].code) {
+                cut[k].fd = fd; cut[k].step = steps;
+                *n = (size_t)i * sizeof *e;
+                return 1;
+            }
+    return 1;
+}
+#endif
 EXPORT ssize_t read(int fd, void *buf, size_t n) {
     static ssize_t (*real)(int, void *, size_t);
     if (!real) *(void **)&real = dlsym(RTLD_NEXT, "read");
+#ifdef PB_ANDROID
+    if (n == 32 * sizeof(struct input_event) && !one_change(fd, &n)) { errno = EAGAIN; return -1; }
+    int runner = n % sizeof(struct input_event) == 0 && n;
+#else
+    int runner = n == 32 * sizeof(struct input_event);     // the runner's size
+#endif
     ssize_t r = real(fd, buf, n);
-    if (n != 32 * sizeof(struct input_event) || r < (ssize_t)sizeof(struct input_event)) return r;     // the runner's size
+    if (!runner || r < (ssize_t)sizeof(struct input_event)) return r;
     struct pad *p = pad(fd);
     if (!p || !p->is) return r;
     for (struct input_event *e = buf, *end = e + (size_t)r / sizeof *e; e < end; e++) {

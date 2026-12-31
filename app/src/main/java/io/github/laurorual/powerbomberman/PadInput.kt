@@ -10,7 +10,7 @@ import org.json.JSONObject
 import kotlin.math.abs
 
 /** Real pads (Bluetooth or USB) and a keyboard: which player each one is, and what its buttons do. */
-class PadInput(private val c: Context, private val used: () -> Unit, private val menu: () -> Unit) : InputManager.InputDeviceListener {
+class PadInput(private val c: Context, private val used: () -> Unit, private val menu: () -> Unit, private val gone: (Boolean) -> Unit) : InputManager.InputDeviceListener {
     private val manager = c.getSystemService(InputManager::class.java)
     private val slot = HashMap<Int, Int>()                      // device -> pad
     private val maps = HashMap<Int, Map<Int, Key>>()
@@ -19,7 +19,12 @@ class PadInput(private val c: Context, private val used: () -> Unit, private val
     fun start() { manager.registerInputDeviceListener(this, null); look() }
     fun stop() = manager.unregisterInputDeviceListener(this)
     override fun onInputDeviceAdded(id: Int) = look()
-    override fun onInputDeviceRemoved(id: Int) { slot[id]?.let { if (it == 0) Pads.releaseAll() }; look() }
+    override fun onInputDeviceRemoved(id: Int) {
+        val pad = slot[id]
+        if (pad == 0) Pads.releaseAll()
+        look()
+        if (pad != null) gone(slot.isEmpty())
+    }
     override fun onInputDeviceChanged(id: Int) = look()
 
     private fun look() {

@@ -38,8 +38,14 @@ The job workers (0x24eac10) use locks and locked instructions throughout: no suc
 ## Pads
 - Android collects movements until the next frame: a quick press and release of a direction arrive as one event and get lost. Asked
   for unbuffered (`requestUnbufferedDispatch`), and the event's history is read.
+- The runner looks at a pad once a step and keeps the last state: a press and release that arrive together would be lost. `one_change()`
+  in `input.c` gives each step no more than one change of a button.
 - A `[PLAYERn]` section in config.ini makes that player human at once: pbshim writes it only for pads that are there.
 - `adb shell input` starts a Java program for every tap: it lowers the frame rate and warms the phone. For long tests use `tools/fakepad.sh`.
+
+## Shape of the picture
+The menus are 320x224 (almost 4:3) inside the game's 16:9 picture, with bars of its own; battles are 768x448 and up. "Stretched" widens the
+whole 16:9 picture, so menus keep their bars.
 
 ## Pausing
 Out of sight or behind the menu the game is stopped with SIGSTOP, except online (pbshim's `connect` tells the app). It

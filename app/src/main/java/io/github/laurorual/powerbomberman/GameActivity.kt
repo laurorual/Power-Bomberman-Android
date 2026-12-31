@@ -55,7 +55,11 @@ class GameActivity : Activity(), SurfaceHolder.Callback, Game.Screen {
         picture = SurfaceView(this).apply { holder.addCallback(this@GameActivity) }
         text = TextCatcher(this)
         touch = TouchView(this, s.layout, s.vibrate) { openMenu() }
-        pads = PadInput(this, { if (!touch.hidden) touch.hidden = true }, { openMenu() })
+        pads = PadInput(this, { if (!touch.hidden) touch.hidden = true }, { openMenu() }) { last ->
+            // a pad ran out of battery or went out of reach: the touch buttons are back, and the match waits
+            if (last) touch.hidden = false
+            if (!Game.online && Native.frames() > 0) openMenu()
+        }
         status = Ui.text(this, getString(R.string.opening), 16f).apply { gravity = Gravity.CENTER; setPadding(dp(18), dp(10), dp(18), dp(10)); setBackgroundColor(0xb0000000.toInt()) }
         setContentView(FrameLayout(this).apply {
             setBackgroundColor(Color.BLACK)
