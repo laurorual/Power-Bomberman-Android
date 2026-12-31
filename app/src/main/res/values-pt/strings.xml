@@ -144,4 +144,5 @@
         <item>Vou perder o progresso?</item>
         <item>Ao atualizar, não. Desinstalar o app apaga tudo: guarde uma cópia antes em Arquivos do jogo.</item>
     </string-array>
+    <string name="licence_texts">Textos completos</string>
 </resources>

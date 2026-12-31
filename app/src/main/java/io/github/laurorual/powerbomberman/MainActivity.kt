@@ -331,8 +331,14 @@ class MainActivity : Activity(), Job.Watcher {
         for (i in q.indices step 2) put(Ui.card(context) { addView(Ui.text(context, q[i], 17f, bold = true)); note(q[i + 1], 6) }, 12)
         put(Ui.button(context, getString(R.string.open_page)) { page(PAGE) }.apply { tag = "first" }, 14)
         put(Ui.button(context, getString(R.string.share_log)) { shareLog() }, 10)
-        put(Ui.button(context, getString(R.string.licences)) { tell(assets.open("licences.txt").use { it.readBytes().decodeToString() }) }, 10)
+        put(Ui.button(context, getString(R.string.licences)) { licences() }, 10)
         note(getString(R.string.about), 16)
+    }
+    private fun licences() {
+        fun text(n: String) = assets.open("licences/$n").use { it.readBytes().decodeToString() }
+        val all = assets.list("licences")!!.filter { it != "README.txt" }.toTypedArray()
+        AlertDialog.Builder(this).setMessage(text("README.txt")).setPositiveButton(android.R.string.ok, null)
+            .setNeutralButton(R.string.licence_texts) { _, _ -> AlertDialog.Builder(this).setItems(all) { _, i -> tell(text(all[i])) }.show() }.show()
     }
     private fun shareLog() {
         val log = try { Game.log(this).readText().takeLast(60_000) } catch (_: java.io.IOException) { "" }

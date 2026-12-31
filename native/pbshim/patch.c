@@ -304,6 +304,14 @@ void patch_game(void) {
     load_once();
     if (low && !(e && *e == '1')) keep_build_code();
     if (low) hooks();
+#ifdef PB_ANDROID
+    // The collector has a thread of its own that frees what the main one listed; they agree with plain counters (asked for
+    // 0x32fecb4, done 0x32fecb0), counting on x86's order of writes. On the phone, battles crashed within a minute: blocks
+    // already freed were written to. Barriers around the counters were not enough. This is the runner's own switch (in use,
+    // wanted) for doing it on the main thread; it took less CPU in all.
+    e = getenv("PBSHIM_GCTHREAD");
+    if (!(e && *e == '1') && *(short *)0x323adc4 == 0x0101) { *(short *)0x323adc4 = 0; LOG("the collector stays on the main thread"); }
+#endif
     if (getenv("BOX64_NATIVE_OPS")) native_ops();
     e = getenv("PBSHIM_SEED");
     if (e) fix_seed((unsigned)atoi(e));

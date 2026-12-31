@@ -1,17 +1,31 @@
 # Status
 
-**Phase 1 (proof).** Everything builds: box64 for Android with the glibc layer, pbshim's Android backend, libpbhost, libpbapp,
-OpenAL Soft, a first app. Nothing has run on a phone yet.
+**Phases 1 to 4 work on the test phone; phase 5 is prepared.** Version 0.1.0, nothing published.
 
-## Next
-1. Pair the phone (user), `tools/phone.sh probe`, install, copy the game, first start; fix box64 until the title screen shows.
-2. Sound and a battle with the touch pad.
+## Works (tested over ADB, T2)
+- First start (819 stages, under 3 minutes), second start about 7 s, battles, sound playing, save and quit with progress kept.
+- 60 fps with an even pace in usual battles. With 12 players on wide stages: 58 fps on a cool phone, 40 to 50 once it is hot
+  (48 °C, charging), 8 minutes in a row without a failure since the collector stays on the main thread (FINDINGS).
+- Touch pad, editor, up to 4 pads (simulated ones), keyboard for names, menu, pause out of sight, online connection (no match played).
+- Import of the official `.tar.gz` with clear errors for a wrong or incomplete file, check, progress copies.
+- `tools/publish.sh key | build` with a throw-away key.
+
+## To do
+1. A long run (30 minutes) with a light simulated pad, on a cool phone: `tools/soak.sh`.
+2. The rest of T2: keyboard's confirm and cancel, changing a pad's buttons, unplugging a pad, "Whole screen", the release build.
+3. T3, then the first release.
+
+## Not tested, and it can't be here
+- Phones with 16 KB pages (our libraries are aligned for them; box64 loads the game's 4 KB segments by copying). Other GPUs (Adreno, PowerVR).
 
 ## Build
-`tools/build-box64.sh` (`--keep` for a quick rebuild), `build-shim.sh`, `build-native.sh`, `build-openal.sh`, then `apk.sh`.
+`tools/all.sh [install]` builds what changed and the APK; one part: `build-box64.sh --keep`, `build-shim.sh`, `build-native.sh`, `build-openal.sh`, `apk.sh`.
 
 ## T3 queue
-Empty.
+Written at the end of the milestone.
 
 ## Decisions for the user
-See PLAN.md.
+- Name of the public repository. Recommended: `laurorual/Power-Bomberman-Android` (`REPO` in `Updates.kt`; the app looks for updates there).
+- The key for public versions: `tools/publish.sh key` makes it, and it needs a copy in a safe place. The test phone has the
+  other key: it changes over once, with a copy of the progress first.
+- Google's developer verification (PLAN.md).

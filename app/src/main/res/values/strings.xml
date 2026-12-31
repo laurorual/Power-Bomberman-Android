@@ -144,4 +144,5 @@
         <item>Will I lose my progress?</item>
         <item>Not when you update. Uninstalling the app deletes it: save a copy in Game files first.</item>
     </string-array>
+    <string name="licence_texts">Full texts</string>
 </resources>
