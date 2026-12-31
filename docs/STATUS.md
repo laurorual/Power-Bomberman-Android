@@ -4,8 +4,8 @@
 
 ## Works (tested over ADB, T2)
 - First start (819 stages, under 3 minutes), second start about 7 s, battles, sound playing, save and quit with progress kept.
-- 60 fps with an even pace in usual battles. With 12 players on wide stages: 58 fps on a cool phone, 40 to 50 once it is hot
-  (48 °C, charging), over 7 minutes in a row without a failure since the collector stays on the main thread (FINDINGS).
+- 60 fps with an even pace in usual battles. With 12 players on wide stages: 58 fps in the first minute, 40 to 50 after some minutes
+  (battery at 48 °C, charging), over 6 minutes in a row without a failure since the collector stays on the main thread (FINDINGS).
 - 16 minutes 40 seconds with a random pad (4-player battles and menus): 59.3 fps on average, slow only while loading, no failure, memory
   not growing. Stopped by the test's own limit, 49 °C at the battery; the phone was charging and at 47.6 °C before it began.
 - Touch pad, editor, up to 4 pads (simulated ones), keyboard for names, menu, pause out of sight, online connection (no match played).
