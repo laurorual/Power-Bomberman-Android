@@ -383,10 +383,40 @@ index c861228..76c037e 100644
  #ifdef ALTNAME
              lib->w.lib = dlopen(ALTNAME, RTLD_LAZY | RTLD_GLOBAL);
 diff --git a/src/wrapped/wrappedlibc.c b/src/wrapped/wrappedlibc.c
-index c995a0c..a3d8b1e 100644
+index c995a0c..d9d4ff8 100644
 --- a/src/wrapped/wrappedlibc.c
 +++ b/src/wrapped/wrappedlibc.c
-@@ -2668,6 +2668,32 @@ EXPORT int32_t my_glob64(x64emu_t *emu, void* pat, int32_t flags, void* errfnc,
+@@ -1843,9 +1843,28 @@ static void qsort_r_helper(void* base, size_t size, __compar_d_fn_t compar, void
+     }
+ }
+ 
++// glibc's merge sort, step for step: stable, and programs with a careless comparison depend on its result
++static void qsort_r_merge(char* b, size_t n, size_t size, __compar_d_fn_t compar, void* arg, char* tmp)
++{
++    if(n<2) return;
++    size_t n1 = n/2, n2 = n-n1;
++    char *b1 = b, *b2 = b+n1*size, *t = tmp;
++    qsort_r_merge(b1, n1, size, compar, arg, tmp);
++    qsort_r_merge(b2, n2, size, compar, arg, tmp);
++    while(n1 && n2) {
++        if(compar(b1, b2, arg)<=0) { memcpy(t, b1, size); b1 += size; --n1; }
++        else { memcpy(t, b2, size); b2 += size; --n2; }
++        t += size;
++    }
++    if(n1) memcpy(t, b1, n1*size);
++    memcpy(b, tmp, (n-n2)*size);
++}
+ static void qsort_r(void* base, size_t nmemb, size_t size, __compar_d_fn_t compar, void* arg)
+ {
+-    return qsort_r_helper(base, size, compar, arg, 0, nmemb - 1);
++    char* tmp = (nmemb<2 || !size)?NULL:malloc(nmemb*size);
++    if(tmp) qsort_r_merge(base, nmemb, size, compar, arg, tmp);
++    else if(nmemb>1 && size) qsort_r_helper(base, size, compar, arg, 0, nmemb - 1);
++    free(tmp);
+ }
+ #endif
+ 
+@@ -2668,6 +2687,32 @@ EXPORT int32_t my_glob64(x64emu_t *emu, void* pat, int32_t flags, void* errfnc,
      return glob64(pat, flags, findgloberrFct(errfnc), pglob);
  }
  EXPORT int32_t my_glob(x64emu_t *emu, void* pat, int32_t flags, void* errfnc, void* pglob) __attribute__((alias("my_glob64")));
@@ -419,7 +449,7 @@ index c995a0c..a3d8b1e 100644
  #endif
  
  EXPORT int my_scandir64(x64emu_t *emu, void* dir, void* namelist, void* sel, void* comp)
-@@ -3782,6 +3808,13 @@ EXPORT int my_mprotect(x64emu_t* emu, void *addr, unsigned long len, int prot)
+@@ -3782,6 +3827,13 @@ EXPORT int my_mprotect(x64emu_t* emu, void *addr, unsigned long len, int prot)
  typedef struct mallinfo (*mallinfo_fnc)(void);
  EXPORT void* my_mallinfo(x64emu_t* emu, void* p)
  {
@@ -433,7 +463,7 @@ index c995a0c..a3d8b1e 100644
      static mallinfo_fnc f = NULL;
      static int inited = 0;
      if(!inited) {
-@@ -4852,6 +4885,17 @@ __attribute__((weak)) int dn_skipname(const unsigned char* ptr, const unsigned c
+@@ -4852,6 +4904,17 @@ __attribute__((weak)) int dn_skipname(const unsigned char* ptr, const unsigned c
  #define _SC_NPROCESSORS_CONF    83
  #endif
  EXPORT long my_sysconf(x64emu_t* emu, int what) {
@@ -451,7 +481,7 @@ index c995a0c..a3d8b1e 100644
      if(what==_SC_NPROCESSORS_ONLN) {
          return box64_sysinfo.box64_ncpu;
      }
-@@ -4979,7 +5023,14 @@ EXPORT char* secure_getenv(const char* name)
+@@ -4979,7 +5042,14 @@ EXPORT char* secure_getenv(const char* name)
      else
  #endif
  
@@ -568,10 +598,10 @@ index 0000000..cab5458
 +#include "wrappedlib_init.h"
 diff --git a/src/wrapped/wrappedpbhost_private.h b/src/wrapped/wrappedpbhost_private.h
 new file mode 100644
-index 0000000..4dab032
+index 0000000..e537be7
 --- /dev/null
 +++ b/src/wrapped/wrappedpbhost_private.h
-@@ -0,0 +1,12 @@
+@@ -0,0 +1,13 @@
 +#if !(defined(GO) && defined(GOM) && defined(GO2) && defined(DATA))
 +#error Meh...
 +#endif
@@ -582,5 +612,6 @@ index 0000000..4dab032
 +GO(pbhost_fbo, uFv)
 +GO(pbhost_event, iFp)
 +GO(pbhost_pad, iFi)
++GO(pbhost_pad_there, iFi)
 +GO(pbhost_text, vFip)
 +GO(pbhost_note, vFip)

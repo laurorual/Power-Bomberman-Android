@@ -202,6 +202,10 @@ API int pbhost_pad(int n) {
     int s[2] = {-1, -1};
     if (n < 0 || n >= PB_PADS) return -1;
     pthread_mutex_lock(&lock);
+    for (int i = 0; i < 8; i++) {       // the game opens the pad again and again: drop what it has closed
+        struct pollfd p = {.fd = pads[n].readers[i]};
+        if (p.fd > 0 && poll(&p, 1, 0) > 0 && p.revents & (POLLHUP | POLLERR)) { close(p.fd); pads[n].readers[i] = 0; }
+    }
     for (int i = 0; pads[n].there && i < 8; i++) if (pads[n].readers[i] <= 0) {
         if (!socketpair(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0, s)) pads[n].readers[i] = s[1];
         break;
@@ -209,6 +213,7 @@ API int pbhost_pad(int n) {
     pthread_mutex_unlock(&lock);
     return s[0];
 }
+API int pbhost_pad_there(int n) { return n >= 0 && n < PB_PADS && pads[n].there; }
 API void pbhost_text(int want, const char *kind) {
     struct msg m = {.type = MSG_WANT_TEXT, .a = want, .b = kind && *kind == 'c'};
     msg_send(sock, &m, -1);

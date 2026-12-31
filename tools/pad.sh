@@ -17,4 +17,4 @@ for k; do
   cmds+="input swipe $p $ms; sleep 0.25;"
 done
 adb shell "$cmds"
-[ -z "$shot" ] || adb exec-out screencap -p > "$root/.cache/shots/$shot.png"
+[ -z "$shot" ] || "$root/tools/phone.sh" shot "$root/.cache/shots/$shot.png"

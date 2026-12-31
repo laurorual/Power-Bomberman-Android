@@ -33,3 +33,9 @@ __attribute__((constructor)) static void differences() {
   if (!r) { char b[64], s[16]; r = getnameinfo(res->ai_addr, res->ai_addrlen, b, 64, s, 16, NI_NUMERICHOST | NI_NUMERICSERV); printf("nameinfo %d %s %s\n", r, b, s); freeaddrinfo(res); }
   struct sigaction sa = {}; sa.sa_sigaction = on; sa.sa_flags = SA_SIGINFO; sigaction(SIGUSR1, &sa, 0); raise(SIGUSR1);
 }
+#include <cstdlib>
+__attribute__((constructor)) static void sorting() {   // glibc's qsort is stable, also when the comparison only says "greater"
+  int v[200]; for (int i = 0; i < 200; i++) v[i] = (i * 7919 % 50) << 16 | i;
+  qsort(v, 200, sizeof *v, [](const void *a, const void *b) { return int(*(const int *)a >> 16 > *(const int *)b >> 16); });
+  int ok = 1; for (int i = 1; i < 200; i++) ok &= v[i - 1] < v[i]; printf("qsort %d\n", ok);
+}

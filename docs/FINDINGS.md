@@ -12,6 +12,9 @@ The game itself (binary, controls, first start, online): `../pb-r36s/docs/FINDIN
   overwrote the game's stack at the first room), `sigaction` (field order and a 128-byte mask), `glob`, `sysconf`,
   `getaddrinfo`/`getnameinfo` with their flags and errors, `strerror_r`. All converted in our patch, all in `tests/hello.cpp`
   (`tools/hello.sh`, on the phone). A new strange crash: look here first.
+- **`qsort` must be glibc's merge sort.** With box64's own quicksort for Android the game's fonts lost letters (its comparison
+  is careless); anything else it sorts could differ too, and so could an online match.
+- The runner calls `access` on `/dev/input/eventN` at every step and drops a pad whose file is gone: pbshim answers for ours.
 - Bionic tags heap pointers in the top byte (0xb4...); the game's code does not expect that: turned off at box64's start.
 - The game's RUNPATH (`$ORIGIN/lib`) came before `BOX64_LD_LIBRARY_PATH`, so its own X11 libraries won: order changed in the patch.
 - libcurl and libpulse are stubs (`native/pbshim/nolibs.c`): Android's own curl is another build, and pulse has no server.

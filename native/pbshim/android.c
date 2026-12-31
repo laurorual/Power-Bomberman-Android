@@ -14,7 +14,7 @@
 
 int pb_w = 1280, pb_h = 720, video_hold;
 unsigned video_shown[5];
-static int (*h_open)(int *, int *), (*h_bind)(int), (*h_event)(void *), (*h_pad)(int);
+static int (*h_open)(int *, int *), (*h_bind)(int), (*h_event)(void *), (*h_pad)(int), (*h_pad_there)(int);
 static unsigned (*h_fbo)(void);
 static void (*h_swap)(void), (*h_text)(int, const char *), (*h_note)(int, const char *);
 
@@ -25,7 +25,7 @@ static int load(void) {
     void *h = dlopen("libpbhost.so", RTLD_NOW);
     if (!h) { LOG("no libpbhost: %s", dlerror()); return rc = -1; }
 #define SYM(n) if (!(*(void **)&h_##n = dlsym(h, "pbhost_" #n))) { LOG("libpbhost lacks " #n); return rc = -1; }
-    SYM(open) SYM(bind) SYM(event) SYM(pad) SYM(fbo) SYM(swap) SYM(text) SYM(note)
+    SYM(open) SYM(bind) SYM(event) SYM(pad) SYM(pad_there) SYM(fbo) SYM(swap) SYM(text) SYM(note)
     return rc = h_open(&pb_w, &pb_h);
 }
 int video_open(void) { return load(); }
@@ -62,6 +62,15 @@ EXPORT int open(const char *path, int flags, ...) {
     DBG("pad %d is descriptor %d", n, fd);
     return fd;
 }
+// The runner asks at every step whether the file is still there: that is how it notices an unplugged pad
+EXPORT int access(const char *path, int mode) {
+    static int (*real)(const char *, int);
+    if (!real) *(void **)&real = dlsym(RTLD_NEXT, "access");
+    if (strncmp(path, "/dev/input/event", 16)) return real(path, mode);
+    if (!load() && h_pad_there(atoi(path + 16))) return 0;
+    errno = ENOENT;
+    return -1;
+}
 // The pad behind a descriptor, or -1
 int host_pad(int fd) {
     struct stat s;
@@ -95,7 +104,7 @@ int host_ioctl(unsigned long what, void *to) {
 // ---- a crash in the log ------------------------------------------------------------------------
 // The registers, and what on the stack looks like a return address of the game (0x410000 to 0x26a9000).
 // The game keeps its temporary files in /tmp, which Android does not have.
-char *mkdtemp(char *path) {
+EXPORT char *mkdtemp(char *path) {
     static char *(*real)(char *);
     if (!real) *(void **)&real = dlsym(RTLD_NEXT, "mkdtemp");
     const char *dir = getenv("TMPDIR");
