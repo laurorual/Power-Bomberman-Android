@@ -61,6 +61,12 @@ writes `data.bin` during play, not only at the end, so little is lost when Andro
   good. So the app first sends `MSG_HOLD`, pbhost closes the sound (`alcDevicePauseSOFT`) and answers, and only then comes SIGSTOP.
 - Sound without ears: `adb logcat` has a line of `AudioTrackImpl` with `maxAmplitude` every 5 seconds.
 
+## Chat between battles
+- The screens around a battle have a stage's prefix too: `rm_battle_results` (online also where players get ready for the next
+  one), `_draw`, `_victory`, `_config`. Until 0.1.1 Select and the CHAT button did nothing there; `in_battle()` in patch.c knows them now.
+- `chat_lock` only counts a few steps down after a text was written; it does not stay.
+- The log has each online screen ("online, in ROOM") and what Select did. pb-r36s has the same fault.
+
 ## Online with a VPN
 The runner's first socket crashes on an interface without an address (pb-r36s, `pbfix`). The same fix is in pbshim (`getifaddrs` in
 `x11.c`), so `pbfix.so` is not needed. Tested on the PC with a bare `tun0`, and by the user on the phone with a VPN on.

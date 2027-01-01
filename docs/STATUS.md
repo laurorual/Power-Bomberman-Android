@@ -33,7 +33,12 @@ Public repository: https://github.com/laurorual/Power-Bomberman-Android
 `tools/all.sh [install]` builds what changed and the APK; one part: `build-box64.sh --keep`, `build-shim.sh`, `build-native.sh`, `build-openal.sh`, `apk.sh`.
 
 ## T3 queue (by the user)
-Empty.
+Chat between online battles (fixed after 0.1.1, built, not yet on the phone; the test app has to be installed again). In a room with somebody else:
+1. In the room, before the first battle: Select, then the CHAT button: the keyboard opens, a message is sent.
+2. On the results screen after a battle: the same, with both. In the message, A sends and B cancels, without "ready" being pressed.
+3. During a battle: Select and CHAT do nothing, the player keeps moving.
+4. A message still open when the next battle begins: the keyboard goes away and the pad plays.
+5. Leave the room, enter another: Select and CHAT open the chat there. If not, send the log: one attempt of 2026-12-31 is not explained.
 
 ## Decisions for the user
 - The key for public versions exists (`release.keystore`, `release.properties`, not in Git): a copy of both belongs in a safe place.

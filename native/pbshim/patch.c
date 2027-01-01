@@ -248,6 +248,13 @@ static void option_screen(void *self, void *other) {
     struct value *v = (*(struct value *(***)(void *, int))self)[2](self, *(int *)0x31bea48);     // inputting_text
     if (v && number(v) > 0.5) osk_wanted(0);
 }
+// The stages are called rm_battle_*, and so are four screens around a battle, where the players do talk.
+static int in_battle(const char *room) {
+    static const char *const screens[] = {"results", "draw", "victory", "config"};
+    if (strncmp(room, "rm_battle_", 10)) return 0;
+    for (size_t i = 0; i < sizeof screens / sizeof *screens; i++) if (!strcmp(room + 10, screens[i])) return 0;
+    return 1;
+}
 // The online part's step, in all its screens: the chat, there once the player is in a room. Not in a battle: the
 // keyboard takes the pad, and the player would stand still.
 static void online_step(void *self, void *other) {
@@ -260,7 +267,9 @@ static void online_step(void *self, void *other) {
     struct value *r = ((struct value *(*)(void *, void *, struct value *, int, int, struct value **))0x20da1f0)
         (self, other, &name, 1, *(int *)0x31d90b8, &arg);                       // room_get_name()
     if (!r || (r->kind & 0xffffff) != 1 || !r->t || !r->t->s) return;
-    int battle = !strncmp(r->t->s, "rm_battle_", 10);
+    int battle = in_battle(r->t->s);
+    static char last[64];
+    if (strncmp(last, r->t->s, sizeof last - 1)) { snprintf(last, sizeof last, "%s", r->t->s); LOG("online, in %s", last); }
     release(r);
     if (battle) return;
     if (VAR(TYPING) > 0.5) osk_wanted(1);

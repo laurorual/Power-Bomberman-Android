@@ -102,7 +102,11 @@ static void move(int x, int y) {
 // keyboard has it and the game must not.
 int osk_button(int code, int value) {
     if (!now.open) {
-        if (code == BTN_SELECT && value == 1 && steps - chat_at <= 2 && chat_key) type_char(chat_key);
+        if (code == BTN_SELECT && value == 1) {
+            int can = steps - chat_at <= 2 && chat_key;
+            LOG("Select: %s", can ? "the chat's key" : "no chat here");
+            if (can) type_char(chat_key);
+        }
         return 0;
     }
     if (value == 1) press(code);
