@@ -65,9 +65,10 @@ writes `data.bin` during play, not only at the end, so little is lost when Andro
 - The screens around a battle have a stage's prefix too: `rm_battle_results` (online also where players get ready for the next
   one), `_draw`, `_victory`, `_config`. Until 0.1.1 Select and the CHAT button did nothing there; `in_battle()` in patch.c knows them now.
 - A message still open when a battle begins: the game keeps its chat over the stage, and no button reaches it there. So pbshim sends
-  Escape once (`osk_close()`); the draft is lost.
+  Escape once (`osk_close()`); the game keeps the text for the next time.
 - `chat_lock` only counts a few steps down after a text was written; it does not stay.
-- The log has each online screen ("online, in ROOM") and what Select did. pb-r36s has the same fault.
+- The log has each online screen ("online, in ROOM") and what Select did. pb-r36s has the same fix since v1.0.3, where a chat
+  that a real keyboard opened during a battle stays open (here T is the CHAT button).
 
 ## Online with a VPN
 The runner's first socket crashes on an interface without an address (pb-r36s, `pbfix`). The same fix is in pbshim (`getifaddrs` in

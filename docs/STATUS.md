@@ -1,6 +1,6 @@
 # Status
 
-**All phases work on the test phone.** Version 0.1.1 is published (2026-12-31).
+**All phases work on the test phone.** Version 0.1.1 is published (2026-12-31); 0.1.2 is ready for `tools/publish.sh release`.
 Public repository: https://github.com/laurorual/Power-Bomberman-Android
 
 ## Works (tested over ADB, T2)
@@ -21,7 +21,7 @@ Public repository: https://github.com/laurorual/Power-Bomberman-Android
 - Whole first start with 0.1.1 in the test app (three restarts): no old picture in 40 screenshots of the menu; 0.1.0 had 4 in 14.
 
 - A real update by the user, from the public 0.1.0 to 0.1.1.
-- After 0.1.1: the chat also opens on the results screen. Played online against a second copy on the PC, in a room of our own with a
+- 0.1.2: the chat also opens on the results screen. Played online against a second copy on the PC, in a room of our own with a
   password: CHAT and Select (simulated pad) in the room, on the results screen, in the room again after a battle and after leaving
   and joining; nothing during a battle; a message left open is closed when the battle begins, from the room and from the results.
 
@@ -36,10 +36,10 @@ Public repository: https://github.com/laurorual/Power-Bomberman-Android
 `tools/all.sh [install]` builds what changed and the APK; one part: `build-box64.sh --keep`, `build-shim.sh`, `build-native.sh`, `build-openal.sh`, `apk.sh`.
 
 ## T3 queue (by the user)
-The test app has the version after 0.1.1 and the game. Online, in a room with somebody else, with the real pad:
+The test app has the code of 0.1.2 and the game. Online, in a room with somebody else, with the real pad:
 1. Results screen after a battle: Select, then the CHAT button: the keyboard opens; A sends, B cancels.
 2. Back in the room after the battles: the same.
-Then the test app can go, and this can be 0.1.2.
+Then the test app can go.
 
 ## Decisions for the user
 - The key for public versions exists (`release.keystore`, `release.properties`, not in Git): a copy of both belongs in a safe place.
