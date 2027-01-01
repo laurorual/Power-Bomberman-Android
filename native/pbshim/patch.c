@@ -271,7 +271,7 @@ static void online_step(void *self, void *other) {
     static char last[64];
     if (strncmp(last, r->t->s, sizeof last - 1)) { snprintf(last, sizeof last, "%s", r->t->s); LOG("online, in %s", last); }
     release(r);
-    if (battle) return;
+    if (battle) { if (VAR(TYPING) > 0.5) osk_close(); return; }
     if (VAR(TYPING) > 0.5) osk_wanted(1);
     else if (VAR(LOCK) <= 0.5) osk_chat((int)VAR(KEY));
 }

@@ -63,6 +63,15 @@ static long chat_at = -10;
 static char chat_key;
 void osk_chat(int vk) { chat_at = steps; chat_key = (char)(vk >= 'A' && vk <= 'Z' ? vk + 32 : vk >= '0' && vk <= '9' ? vk : 0); }
 
+// A message still open when a battle begins: the chat's lines would stay over the stage, with no button to close them.
+void osk_close(void) {
+    static long last = -60;
+    if (steps - last < 60) return;
+    last = steps;
+    LOG("the chat is closed for the battle");
+    type(SDL_SCANCODE_ESCAPE, 0);
+}
+
 // ---- the pads --------------------------------------------------------------------------------
 static char letter(int x, int y) {
     char c = pages[now.page][y][x];

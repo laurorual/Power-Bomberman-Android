@@ -58,6 +58,7 @@ extern uint64_t first_draw;
 // osk.c: the on-screen keyboard
 void osk_wanted(int in_chat);            // the game waits for text on this step
 void osk_chat(int vk);                   // the game would open its chat on this step, with this key
+void osk_close(void);                    // ends the chat on this step
 void osk_step(void);                     // once a step
 void osk_frame(void);                    // before a swap
 int osk_poll(pb_event *ev);
